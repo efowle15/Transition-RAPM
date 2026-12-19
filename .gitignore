@@ -1,0 +1,8 @@
+__pycache__/
+data/raw/
+data/ppt_compact/
+out/
+v3/rows_20262027*
+v3/terr_20262027*
+v3/coef_*.pkl
+v3/gapcounts_*.pkl

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transition RAPM skaters</title>
+<meta name="claude:search" content="A spreadsheet-style table of every NHL skater's 5-on-5 transition RAPM rating, by three-season window or single season: net expected goals per 60 plus exit and entry offense and defense percentiles shown as small green and orange bars. Filter by team, position or name, sort any column, and click a player to open a shareable 1600 by 900 player card for X. Clean white grid like a stats sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F6F7F9,#1D2126);--line:light-dark(#E3E6EA,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--sel:light-dark(#EAF6F4,#1C3330);--good:light-dark(#1E9E8F,#3FBFB0);--bad:light-dark(#E07B39,#F0904F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(3vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<!-- Visitor analytics (optional): create a free site at goatcounter.com, then uncomment the next line and put your code in place of YOURCODE.
+<script data-goatcounter="https://YOURCODE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+-->
+</head>
+<body>
+
+<style>
+header{padding-block:28px 16px}
+h1{font-size:clamp(26px,3.2vw,34px);line-height:1.1;font-weight:800;margin:0;letter-spacing:-0.01em}
+.sub{color:var(--mute);margin:8px 0 0;max-width:72ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px;border-block:1px solid var(--line);margin-top:20px}
+input[type=search],select{font:15px Inter,sans-serif;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
+input[type=search]{flex:1 1 220px;max-width:320px}
+select{flex:0 1 150px}
+#view{flex:0 1 250px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:500 14px Inter,sans-serif;color:var(--mute);background:var(--bg);border:0;border-inline-start:1px solid var(--line);padding:0 14px;min-height:40px;cursor:pointer}
+.seg button:first-child{border-inline-start:0}
+.seg button[aria-pressed=true]{background:var(--alt);color:var(--ink);font-weight:600}
+label.chk{display:flex;gap:7px;align-items:center;color:var(--mute);font-size:14px;min-height:40px;cursor:pointer}
+label.chk input{width:16px;height:16px;accent-color:var(--good)}
+#count{margin-inline-start:auto;color:var(--mute);font-size:14px}
+:focus-visible{outline:2px solid var(--good);outline-offset:1px}
+</style>
+<header class="wrap">
+ <h1>Transition RAPM: every NHL skater</h1>
+ <p class="sub">5-on-5 ratings for how much each skater moves offensive-zone time, and the expected goals that come with it, through exits and entries. Pick a three-season window or a single season, sort any column, and click a player for a shareable card.</p>
+ <div class="bar">
+  <select id="view" aria-label="Seasons"><option value="cur">3 seasons: 2024-25 to now</option><option value="w2326">3 seasons: 2023-24 to 2025-26</option><option value="2627">2026-27 only (to date)</option><option value="2526">2025-26 only</option><option value="2425">2024-25 only</option><option value="2324">2023-24 only</option></select>
+  <input type="search" id="q" placeholder="Search players" aria-label="Search players">
+  <select id="team" aria-label="Team"><option value="">All teams</option></select>
+  <div class="seg" role="group" aria-label="Position">
+   <button id="pAll" aria-pressed="true" data-p="">All</button><button id="pF" aria-pressed="false" data-p="F">Forwards</button><button id="pD" aria-pressed="false" data-p="D">Defense</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="qual" checked> <span id="quallab">250+ weighted min only</span></label>
+  <span id="count"></span>
+ </div>
+</header>
+
+<style>
+.sheet{overflow:auto;max-height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);border-radius:6px}
+table{font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;width:100%;min-width:920px;font-size:14px}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+th:last-child,td:last-child{border-inline-end:0}
+th:nth-child(-n+4),td:nth-child(-n+4){text-align:left}
+td:first-child{color:var(--mute);background:var(--alt);width:44px}
+thead th{position:sticky;top:0;z-index:1;background:var(--alt);font-size:12.5px;font-weight:600;color:var(--mute);cursor:pointer;user-select:none}
+thead th:first-child{cursor:default}
+thead th[aria-sort]{color:var(--ink)}
+thead th[aria-sort] span::after{content:' ↓';color:var(--good)}
+thead th[aria-sort=ascending] span::after{content:' ↑'}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--alt)}
+tbody tr.sel td{background:var(--sel)}
+td.nm{font-weight:600}
+td.off{color:var(--mute)}
+.g{color:var(--good)}.b{color:var(--bad)}
+.pc{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.pc i{display:block;width:52px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.pc i b{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.note{color:var(--mute);font-size:13.5px;max-width:90ch;margin:14px 0 40px}
+</style>
+<main class="wrap">
+ <div class="sheet">
+  <table>
+   <thead><tr id="hd"></tr></thead>
+   <tbody id="tb"></tbody>
+  </table>
+ </div>
+ <p class="note">Three-season windows weight the most recent season 1, the one before 0.5 and the first 0.25; single seasons stand alone. 2026-27 runs through <span id="thru">Dec. 13, 2026</span>, and the site updates nightly. Percentiles compare each skater to his position (forwards or defensemen) among those with 250+ 5v5 minutes in the same view (weighted minutes for the windows); higher is always better. Net xG/60 is offensive-zone time converted at the league rate of about 0.11 xG per offensive-zone minute. Exit offense: how quickly his team gets out of its zone. Exit defense: how quickly opponents get out of theirs. Entry offense and defense: how often each side gets into the other's zone. In the 2024-25-to-now window, teams are current NHL rosters, and a gray team is the last team of a skater not on an NHL roster now. Single seasons rate a player's full season and list every team he played for, in order; filtering by team finds him under each one. the 2023-24 to 2025-26 window shows his 2025-26 team. Data: NHL play-by-play, shift charts and EDGE goal tracking.</p>
+</main>
+
+<style>
+dialog{border:0;border-radius:10px;padding:0;width:min(980px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,24,28,.45)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh strong{font-size:16px}
+.db{padding:16px}
+#card{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;aspect-ratio:16/9}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn{font:600 14px Inter,sans-serif;border-radius:6px;padding:0 14px;min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#msg{color:var(--mute);font-size:13.5px}
+#png{display:none;margin-top:12px}
+#png img{width:100%;border:1px solid var(--line);border-radius:6px}
+#png p{color:var(--mute);font-size:13.5px;margin:6px 0 0}
+</style>
+<dialog id="dlg" aria-labelledby="dname">
+ <div class="dh"><strong id="dname">Player card</strong><button class="btn" id="close">Close</button></div>
+ <div class="db">
+  <canvas id="card" width="1600" height="900" aria-label="Player card, 1600 by 900"></canvas>
+  <div class="acts">
+   <button class="btn pri" id="copy">Copy image</button>
+   <button class="btn" id="save">Show as PNG to save</button>
+   <span id="msg" role="status"></span>
+  </div>
+  <div id="png"><img id="pngimg" alt="Player card image"><p>Right-click or long-press the image to save it.</p></div>
+ </div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GOOD = '#1E9E8F', BAD = '#E07B39';
+const POSN = {C:'Center', L:'Left wing', R:'Right wing', D:'Defenseman', F:'Forward'};
+const ord = n => { const v = Math.round(n), s = ['th','st','nd','rd'], m = v % 100; return v + (s[(m - 20) % 10] || s[m] || s[0]); };
+const sg = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const COLS = [
+ {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'m', l:'5v5 min (wtd)'},
+ {k:'x', l:'Net xG/60'}, {k:'tp', l:'Total %ile'}, {k:'eop', l:'Exit off.'}, {k:'edp', l:'Exit def.'}, {k:'nop', l:'Entry off.'}, {k:'ndp', l:'Entry def.'}
+];
+let D = [], view = [], sortK = 'x', sortDir = -1, pos = '', sel = null, V = 'cur';
+const VIEWS = {
+ cur: {w: 1, head: '3-season transition RAPM, 5-on-5', foot: '2024-25 ×0.25, 2025-26 ×0.5, 2026-27 ×1 (through THRU).'},
+ w2326: {w: 1, head: 'Transition RAPM, 2023-24 to 2025-26, 5-on-5', foot: '2023-24 ×0.25, 2024-25 ×0.5, 2025-26 ×1.'},
+ '2627': {w: 0, head: '2026-27 transition RAPM, 5-on-5', foot: '2026-27 season only, through THRU.'},
+ '2526': {w: 0, head: '2025-26 transition RAPM, 5-on-5', foot: '2025-26 season only.'},
+ '2425': {w: 0, head: '2024-25 transition RAPM, 5-on-5', foot: '2024-25 season only.'},
+ '2324': {w: 0, head: '2023-24 transition RAPM, 5-on-5', foot: '2023-24 season only.'}
+};
+const cache = {};
+let THRU = 'Dec. 13, 2026';
+fetch('meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { THRU = m.through_label; $('thru').textContent = THRU; if (sel && $('dlg').open) draw(sel); } }).catch(() => {});
+const loadView = v => cache[v] || (cache[v] = fetch(`data_${v}.json`, {cache: 'no-cache'}).then(r => r.json()));
+const bar = v => `<span class="pc">${Math.round(v)}<i><b style="width:${Math.max(3, v)}%;background:${v >= 50 ? 'var(--good)' : 'var(--bad)'}"></b></i></span>`;
+
+function head() {
+ $('hd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.l}</span></th>`).join('');
+}
+function render() {
+ const q = $('q').value.trim().toLowerCase(), t = $('team').value, qual = $('qual').checked;
+ view = D.filter(r => (!pos || r.g === pos) && (!t || (!r.o && (r.ts || [r.t]).includes(t))) && (!qual || r.m >= 250) && (!q || r.n.toLowerCase().includes(q)));
+ view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
+ $('tb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"${sel && sel.i === r.i ? ' class="sel"' : ''}><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td${r.o ? ' class="off"' : ''}>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${r.x >= 0 ? 'g' : 'b'}">${sg(r.x)}</td><td>${bar(r.tp)}</td><td>${bar(r.eop)}</td><td>${bar(r.edp)}</td><td>${bar(r.nop)}</td><td>${bar(r.ndp)}</td></tr>`).join('');
+ $('count').textContent = `${view.length.toLocaleString('en-US')} skaters`;
+}
+
+/* ---------- card (light) ---------- */
+const cv = $('card'), cx = cv.getContext('2d');
+const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', PANEL = '#F6F7F9';
+function fit(txt, max, size, weight) { let s = size; cx.font = `${weight} ${s}px Inter`; while (cx.measureText(txt).width > max && s > 24) { s -= 2; cx.font = `${weight} ${s}px Inter`; } }
+function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
+function draw(r) {
+ const W = 1600, H = 900;
+ cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
+ cx.textBaseline = 'alphabetic'; cx.textAlign = 'left';
+ const VV = VIEWS[V]; cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText(VV.head, 72, 96);
+ fit(r.n, 1080, 92, 800); cx.fillStyle = INK; cx.fillText(r.n, 68, 196);
+ const team = r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown');
+ cx.fillStyle = MUTE; cx.font = '500 30px Inter'; cx.fillText(`${team}  ·  ${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`, 72, 250);
+ if (r.m < 250) { cx.fillStyle = BAD; cx.font = '600 22px Inter'; cx.textAlign = 'right'; cx.fillText('Small sample: pulled hard toward average', W - 72, 250); cx.textAlign = 'left'; }
+ // net impact panel
+ const col = r.x >= 0 ? GOOD : BAD;
+ rr(72, 300, 620, 460, 16); cx.fillStyle = PANEL; cx.fill();
+ cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText('Net impact through transition', 108, 356);
+ cx.fillStyle = col; cx.font = '800 150px Inter'; const big = sg(r.x); cx.fillText(big, 100, 512);
+ const bw = cx.measureText(big).width; cx.fillStyle = MUTE; cx.font = '600 38px Inter'; cx.fillText('xG/60', 118 + bw, 512);
+ cx.fillStyle = INK; cx.font = '700 32px Inter'; cx.fillText(`${ord(r.tp)} percentile among ${r.g === 'D' ? 'defensemen' : 'forwards'}`, 108, 568);
+ cx.fillStyle = LINE; cx.fillRect(108, 600, 548, 2);
+ cx.font = '700 30px Inter'; cx.fillStyle = r.f >= 0 ? GOOD : BAD; cx.fillText(sg(r.f, 3), 108, 658);
+ cx.fillStyle = MUTE; cx.font = '500 22px Inter'; cx.fillText("His team's xG, per 60", 108, 692);
+ cx.font = '700 30px Inter'; cx.fillStyle = r.a <= 0 ? GOOD : BAD; cx.fillText(sg(r.a, 3), 384, 658);
+ cx.fillStyle = MUTE; cx.font = '500 22px Inter'; cx.fillText("Opponents' xG, per 60", 384, 692);
+ cx.font = '400 20px Inter'; cx.fillText('Via offensive-zone time, at the league rate', 108, 732);
+ // four facets
+ const F = [['Exit offense', 'His team gets out of its own zone', r.eop], ['Exit defense', 'Opponents stay pinned in their zone', r.edp], ['Entry offense', 'His team gets into the offensive zone', r.nop], ['Entry defense', 'Opponents kept out of his zone', r.ndp]];
+ const bx = 760, bwid = 560, y0 = 336;
+ F.forEach(([lab, sub, p], i) => {
+  const y = y0 + i * 110, c = p >= 50 ? GOOD : BAD;
+  cx.fillStyle = INK; cx.font = '700 30px Inter'; cx.fillText(lab, bx, y);
+  cx.fillStyle = MUTE; cx.font = '400 21px Inter'; cx.fillText(sub, bx + 230, y - 2);
+  rr(bx, y + 18, bwid, 16, 8); cx.fillStyle = LINE; cx.fill();
+  rr(bx, y + 18, Math.max(16, bwid * p / 100), 16, 8); cx.fillStyle = c; cx.fill();
+  cx.fillStyle = '#9AA3AD'; cx.fillRect(bx + bwid / 2 - 1, y + 12, 2, 28);
+  cx.textAlign = 'right'; cx.fillStyle = c; cx.font = '800 52px Inter'; cx.fillText(ord(p), W - 72, y + 36); cx.textAlign = 'left';
+ });
+ cx.fillStyle = MUTE; cx.font = '400 19px Inter'; cx.fillText('Bars show percentile vs. his position; the tick marks average', bx, y0 + 4 * 110 - 22);
+ // footer
+ cx.fillStyle = LINE; cx.fillRect(72, 806, W - 144, 2);
+ cx.fillStyle = MUTE; cx.font = '400 20px Inter';
+ cx.fillText(`${VV.foot.replace('THRU', THRU)} Percentiles vs. skaters at his position with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, 72, 846);
+ cx.fillStyle = INK; cx.font = '600 21px Inter'; cx.fillText('nhl pbp and EDGE data | @fowleball15', 72, 880);
+}
+function pick(r) {
+ sel = r; draw(r); $('dname').textContent = r.n; $('png').style.display = 'none'; $('msg').textContent = '';
+ document.querySelectorAll('tbody tr.sel').forEach(e => e.classList.remove('sel'));
+ const tr = document.querySelector(`tbody tr[data-i="${r.i}"]`); if (tr) tr.classList.add('sel');
+ try { history.replaceState(null, '', `#${V}-p${r.i}`); } catch (e) {}
+ if (!$('dlg').open) $('dlg').showModal();
+}
+function closeDlg() { $('dlg').close(); }
+
+/* ---------- events ---------- */
+$('hd').addEventListener('click', e => { const th = e.target.closest('th'); if (!th || th.dataset.k === 'rk') return; const k = th.dataset.k; if (k === sortK) sortDir *= -1; else { sortK = k; sortDir = ['n', 't', 'p'].includes(k) ? 1 : -1; } head(); render(); });
+$('tb').addEventListener('click', e => { const tr = e.target.closest('tr'); if (!tr) return; const r = D.find(x => x.i === +tr.dataset.i); if (r) pick(r); });
+['q', 'team', 'qual'].forEach(id => $(id).addEventListener('input', render));
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
+$('close').addEventListener('click', closeDlg);
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
+$('dlg').addEventListener('close', () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} });
+$('copy').addEventListener('click', () => {
+ cv.toBlob(async b => {
+  try { await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); $('msg').textContent = 'Copied. Paste it into a post.'; }
+  catch (e) { $('msg').textContent = 'Copy is blocked here. Use "Show as PNG to save".'; }
+ }, 'image/png');
+});
+$('save').addEventListener('click', () => { $('pngimg').src = cv.toDataURL('image/png'); $('png').style.display = 'block'; });
+addEventListener('hashchange', fromHash);
+
+/* ---------- load ---------- */
+function setTeams() {
+ const keep = $('team').value;
+ const teams = [...new Set(D.filter(r => !r.o).flatMap(r => r.ts || (r.t ? [r.t] : [])))].sort();
+ $('team').innerHTML = '<option value="">All teams</option>' + teams.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+ if (teams.includes(keep)) $('team').value = keep;
+}
+async function show(v, pid) {
+ V = VIEWS[v] ? v : 'cur'; $('view').value = V;
+ $('quallab').textContent = VIEWS[V].w ? '250+ weighted min only' : '250+ min only';
+ COLS.find(c => c.k === 'm').l = VIEWS[V].w ? '5v5 min (wtd)' : '5v5 min';
+ try { D = await loadView(V); } catch (e) { D = []; }
+ setTeams(); head(); render();
+ const r = pid && D.find(x => x.i === pid);
+ if (r) pick(r); else if (sel && $('dlg').open) { const s2 = D.find(x => x.i === sel.i); if (s2) pick(s2); else closeDlg(); }
+}
+function fromHash() {
+ const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/);
+ if (m) show(m[1] || 'cur', +m[2]);
+}
+$('view').addEventListener('change', () => show($('view').value));
+head();
+Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30px Inter'), document.fonts.load('600 26px Inter'), document.fonts.load('500 22px Inter'), document.fonts.load('400 20px Inter')].map(p => p.catch(e => null)))
+ .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
+}
+</script>
+</body>
+</html>
