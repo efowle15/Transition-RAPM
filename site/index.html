@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transition RAPM skaters</title>
-<meta name="claude:search" content="A spreadsheet-style table of every NHL skater's 5-on-5 transition RAPM rating, by three-season window or single season: net expected goals per 60 plus exit and entry offense and defense percentiles shown as small green and orange bars. Filter by team, position or name, sort any column, and click a player to open a shareable 1600 by 900 player card for X. Clean white grid like a stats sheet.">
+<meta name="claude:search" content="A spreadsheet-style table, with a short plain-English explainer of how the model works, of every NHL skater's 5-on-5 transition RAPM rating, by three-season window or single season: net expected goals per 60 plus exit and entry offense and defense percentiles shown as small green and orange bars. Filter by team, position or name, sort any column, and click a player to open a shareable 1600 by 900 player card for X. Clean white grid like a stats sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -27,6 +27,10 @@ body{font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 header{padding-block:28px 16px}
 h1{font-size:clamp(26px,3.2vw,34px);line-height:1.1;font-weight:800;margin:0;letter-spacing:-0.01em}
 .sub{color:var(--mute);margin:8px 0 0;max-width:72ch}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin-top:16px}
+.how p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mute)}
+.how b{color:var(--ink);font-weight:700}
+@media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px;border-block:1px solid var(--line);margin-top:20px}
 input[type=search],select{font:15px Inter,sans-serif;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
 input[type=search]{flex:1 1 220px;max-width:320px}
@@ -43,7 +47,12 @@ label.chk input{width:16px;height:16px;accent-color:var(--good)}
 </style>
 <header class="wrap">
  <h1>Transition RAPM: every NHL skater</h1>
- <p class="sub">5-on-5 ratings for how much each skater moves offensive-zone time, and the expected goals that come with it, through exits and entries. Pick a three-season window or a single season, sort any column, and click a player for a shareable card.</p>
+ <p class="sub">Who helps his team win the battle for territory at 5-on-5, and what that's worth in expected goals. Pick a three-season window or a single season, sort any column, and click a player for a shareable card.</p>
+ <div class="how">
+  <p><b>Four parts.</b> The NHL doesn't record when the puck leaves or enters a zone, so the model estimates where the puck is every second from the play-by-play and shift charts. It then rates each skater on four things that happen while he's on the ice: how fast his team gets out of its own zone (exit offense), how long opponents stay stuck in theirs (exit defense), how often his team gets into the offensive zone (entry offense) and how often opponents get into his team's zone (entry defense). Each one is adjusted for teammates, opponents, coaches, the score and where shifts start.</p>
+  <p><b>One rating.</b> All four parts end up in the same place: which team spends more time in its attacking zone. So the overall rating measures that end result directly, instead of adding up the parts. With him on the ice, how much more time does his team spend in the offensive zone than the opponent does? Strength in one part can be offset by weakness in another, which is why a player's overall percentile won't always look like the average of his four.</p>
+  <p><b>Into expected goals.</b> Teams create about 0.11 expected goals for every minute they spend in the offensive zone. Multiply a player's extra offensive-zone time by that rate and you get his impact in expected goals per 60 minutes: what his team gains at one end plus what it avoids at the other. It credits getting there, not what he does once he's there. Shot-based models cover that part.</p>
+ </div>
  <div class="bar">
   <select id="view" aria-label="Seasons"><option value="cur">3 seasons: 2024-25 to now</option><option value="w2326">3 seasons: 2023-24 to 2025-26</option><option value="2627">2026-27 only (to date)</option><option value="2526">2025-26 only</option><option value="2425">2024-25 only</option><option value="2324">2023-24 only</option></select>
   <input type="search" id="q" placeholder="Search players" aria-label="Search players">
