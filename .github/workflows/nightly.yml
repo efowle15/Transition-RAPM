@@ -48,7 +48,7 @@ jobs:
           git config user.name "rapm-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/raw_gz data/ppt_compact_gz data/coaches v3/current_team.json v3/positions.json v3/season_teams_chrono.json v3/ppt_cases.pkl site
-          if git diff --cached --quiet; then echo "Nothing to commit"; else git commit -m "Nightly data refresh $(date -u +%Y-%m-%d)" && git push; fi
+          if git diff --cached --quiet; then echo "Nothing to commit"; else git commit -m "Nightly data refresh $(date -u +%Y-%m-%d)" && { git push || { git pull --rebase && git push; }; }; fi
 
   deploy:
     needs: [refresh]

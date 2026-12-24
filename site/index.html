@@ -116,7 +116,7 @@ td.off{color:var(--mute)}
    <tbody id="gtb"><tr><td></td><td colspan="14">Loading…</td></tr></tbody>
   </table>
  </div>
- <p class="note">GAR is a season total: his goal impact on his actual 5v5, power-play and penalty-kill minutes, minus what a replacement-level player would give in the same minutes, so 0 is replacement level and an average regular is well above it. Replacement level is what 23+ AHL call-ups who arrived after their team's fifth game did in their first 10 NHL games, including those sent straight back: −0.224 goals per 60 for forwards and −0.071 for defensemen. Ratings include aging: before each season, a player's last rating moves by what usually happens at his age (separate curves for offense and defense, forwards and defensemen, and for hitting the net, beating the goalie and drawing penalties), and newcomers start from a career projection adjusted for their age. The age curves only see players who stayed in the league, so the true decline with age is probably steeper. The 90% range is where his true GAR likely falls; over several seasons the ranges are added as if the seasons' errors move together, which is cautious. "Above avg, 1,200 min" is what he would add in one situation-neutral season everyone plays (1,000 5v5, 100 PP and 100 PK minutes), where 0 is an average player at his position; over several seasons it is the minute-weighted average. Per 60 is his goal impact vs. an average player at his position on his actual minutes. 5v5, PP, PK, shooting and penalties are goals vs. average over his actual minutes; GAR adds the gap from average down to replacement. With a team picked, a player traded mid-season counts only his share of minutes and games with that team. Seasons 2007-08 to 2026-27; 2026-27 runs through Dec. 20, 2026, and 2007-08 to 2009-10 use a simpler xG model from nhl.com event reports. Data: NHL play-by-play and shift charts.</p>
+ <p class="note">GAR is a season total: his goal impact on his actual 5v5, power-play and penalty-kill minutes, minus what a replacement-level player would give in the same minutes, so 0 is replacement level and an average regular is well above it. Replacement level is what 23+ AHL call-ups who arrived after their team's fifth game did in their first 10 NHL games, including those sent straight back: −0.224 goals per 60 for forwards and −0.071 for defensemen. Ratings include aging: before each season, a player's last rating moves by what usually happens at his age (separate curves for offense and defense, forwards and defensemen, and for hitting the net, beating the goalie and drawing penalties), and newcomers start from a career projection adjusted for their age. The age curves only see players who stayed in the league, so the true decline with age is probably steeper. The 90% range is where his true GAR likely falls; over several seasons the ranges are added as if the seasons' errors move together, which is cautious. "Above avg, 1,200 min" is what he would add in one situation-neutral season everyone plays (1,000 5v5, 100 PP and 100 PK minutes), where 0 is an average player at his position; over several seasons it is the minute-weighted average. Per 60 is his goal impact vs. an average player at his position on his actual minutes. 5v5, PP, PK, shooting and penalties are goals vs. average over his actual minutes; GAR adds the gap from average down to replacement. With a team picked, a player traded mid-season counts only his share of minutes and games with that team. Seasons 2007-08 to 2026-27; 2026-27 runs through <span id="gthru">Dec. 20, 2026</span> and updates nightly, and 2007-08 to 2009-10 use a simpler xG model from nhl.com event reports. Data: NHL play-by-play and shift charts.</p>
 </main>
 </div>
 
@@ -171,6 +171,7 @@ const VIEWS = {
 };
 const cache = {};
 let THRU = 'Dec. 13, 2026';
+fetch('gar_meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) $('gthru').textContent = m.through_label; }).catch(() => {});
 fetch('meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { THRU = m.through_label; $('thru').textContent = THRU; if (sel && $('dlg').open) draw(sel); } }).catch(() => {});
 const loadView = v => cache[v] || (cache[v] = fetch(`data_${v}.json`, {cache: 'no-cache'}).then(r => r.json()));
 const bar = v => `<span class="pc">${Math.round(v)}<i><b style="width:${Math.max(3, v)}%;background:${v >= 50 ? 'var(--good)' : 'var(--bad)'}"></b></i></span>`;
@@ -365,7 +366,7 @@ function render() {
 }
 async function ensure() {
  if (R) return;
- if (!loading) loading = fetch('data_gar.json').then(r => r.json());
+ if (!loading) loading = fetch('data_gar.json', {cache: 'no-store'}).then(r => r.json());
  try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="14">The GAR data did not load.</td></tr>'; return; }
  const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
  VIEWS = views(seasons);
