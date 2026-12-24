@@ -22,6 +22,8 @@ body{font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 -->
 </head>
 <body>
+<nav class="wrap tabs" role="tablist" aria-label="Pages"><button role="tab" data-pg="trans" aria-selected="true">Transition RAPM</button><button role="tab" data-pg="gar" aria-selected="false">GAR</button></nav>
+<div id="pgT">
 
 <style>
 header{padding-block:28px 16px}
@@ -90,6 +92,33 @@ td.off{color:var(--mute)}
  </div>
  <p class="note">Three-season windows weight the most recent season 1, the one before 0.5 and the first 0.25; single seasons stand alone. 2026-27 runs through <span id="thru">Dec. 13, 2026</span>, and the site updates nightly. Percentiles compare each skater to his position (forwards or defensemen) among those with 250+ 5v5 minutes in the same view (weighted minutes for the windows); higher is always better. Net xG/60 is offensive-zone time converted at the league rate of about 0.11 xG per offensive-zone minute. Exit offense: how quickly his team gets out of its zone. Exit defense: how quickly opponents get out of theirs. Entry offense and defense: how often each side gets into the other's zone. In the 2024-25-to-now window, teams are current NHL rosters, and a gray team is the last team of a skater not on an NHL roster now. Single seasons rate a player's full season and list every team he played for, in order; filtering by team finds him under each one. the 2023-24 to 2025-26 window shows his 2025-26 team. Data: NHL play-by-play, shift charts and EDGE goal tracking.</p>
 </main>
+</div>
+
+<div id="pgG" hidden>
+<header class="wrap">
+ <h1>GAR: every NHL skater</h1>
+ <p class="sub">Goals above replacement from a prior-informed RAPM model: 5v5 and special-teams expected goals, shooting and penalties, on the minutes each skater actually played. Every rating starts from a prospect projection and shifts toward his NHL results as he plays. Pick a season or a span, sort any column, and filter by team or position.</p>
+ <div class="bar">
+  <select id="gview" aria-label="Seasons"></select>
+  <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
+  <select id="gteam" aria-label="Team"><option value="">All teams</option></select>
+  <div class="seg2" role="group" aria-label="Position">
+   <button aria-pressed="true" data-p="">All</button><button aria-pressed="false" data-p="F">Forwards</button><button aria-pressed="false" data-p="D">Defense</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="gqual" checked> <span>20+ GP only</span></label>
+  <span id="gcount"></span>
+ </div>
+</header>
+<main class="wrap">
+ <div class="sheet">
+  <table class="gt">
+   <thead><tr id="ghd"></tr></thead>
+   <tbody id="gtb"><tr><td></td><td colspan="14">Loading…</td></tr></tbody>
+  </table>
+ </div>
+ <p class="note">GAR is a season total: his goal impact on his actual 5v5, power-play and penalty-kill minutes, minus what a replacement-level player would give in the same minutes, so 0 is replacement level and an average regular is well above it. Replacement level is what 23+ AHL call-ups who arrived after their team's fifth game did in their first 10 NHL games, including those sent straight back: −0.224 goals per 60 for forwards and −0.071 for defensemen. Ratings include aging: before each season, a player's last rating moves by what usually happens at his age (separate curves for offense and defense, forwards and defensemen, and for hitting the net, beating the goalie and drawing penalties), and newcomers start from a career projection adjusted for their age. The age curves only see players who stayed in the league, so the true decline with age is probably steeper. The 90% range is where his true GAR likely falls; over several seasons the ranges are added as if the seasons' errors move together, which is cautious. "Above avg, 1,200 min" is what he would add in one situation-neutral season everyone plays (1,000 5v5, 100 PP and 100 PK minutes), where 0 is an average player at his position; over several seasons it is the minute-weighted average. Per 60 is his goal impact vs. an average player at his position on his actual minutes. 5v5, PP, PK, shooting and penalties are goals vs. average over his actual minutes; GAR adds the gap from average down to replacement. With a team picked, a player traded mid-season counts only his share of minutes and games with that team. Seasons 2007-08 to 2026-27; 2026-27 runs through Dec. 20, 2026, and 2007-08 to 2009-10 use a simpler xG model from nhl.com event reports. Data: NHL play-by-play and shift charts.</p>
+</main>
+</div>
 
 <style>
 dialog{border:0;border-radius:10px;padding:0;width:min(980px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -255,5 +284,111 @@ Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30p
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
 }
 </script>
+
+<style>
+.tabs{display:flex;gap:4px;padding-top:18px}
+.tabs button{font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 14px;min-height:36px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg2 button{font:500 14px Inter,sans-serif;color:var(--mute);background:var(--bg);border:0;border-inline-start:1px solid var(--line);padding:0 14px;min-height:40px;cursor:pointer}
+.seg2 button:first-child{border-inline-start:0}
+.seg2 button[aria-pressed=true]{background:var(--alt);color:var(--ink);font-weight:600}
+#gview{flex:0 1 250px;font-weight:600}
+#gcount{margin-inline-start:auto;color:var(--mute);font-size:14px}
+table.gt{min-width:1180px}
+table.gt tbody tr{cursor:default}
+td.rng{color:var(--mute)}
+</style>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sg = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d); };
+const lab = s => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
+const COLS = [
+ {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'gp', l:'GP'}, {k:'m', l:'Min'},
+ {k:'gar', l:'GAR'}, {k:'lo', l:'90% range'}, {k:'b', l:'Above avg, 1,200 min'}, {k:'x', l:'Per 60 vs. avg'},
+ {k:'ev', l:'5v5'}, {k:'pp', l:'PP'}, {k:'pk', l:'PK'}, {k:'fin', l:'Shooting'}, {k:'pen', l:'Penalties'}
+];
+let R = null, rows = [], sortK = 'gar', sortDir = -1, pos = '', loading = null;
+const LAST_FULL = 20252026;
+function views(seasons) {
+ const v = [];
+ const s3 = seasons.slice(-3);
+ v.push({id: 'w3', label: `3 seasons: ${lab(s3[0])} to now`, s: s3});
+ v.push({id: 'all', label: `Career: ${lab(seasons[0])} to now`, s: seasons});
+ for (const s of [...seasons].reverse()) v.push({id: String(s), label: `${lab(s)} only${s === seasons[seasons.length - 1] ? ' (to date)' : ''}`, s: [s]});
+ return v;
+}
+let VIEWS = [];
+function head() {
+ $('ghd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.l}</span></th>`).join('');
+}
+function build() {
+ const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0];
+ const want = new Set(v.s), team = $('gteam').value;
+ const by = new Map(), teams = new Set();
+ for (const r of R) {
+  if (!want.has(r.s)) continue;
+  for (const t of r.ts) teams.add(t[0]);
+  if (pos && r.g !== pos) continue;
+  let share = 1, gp = r.gp;
+  if (team) { const h = r.ts.find(t => t[0] === team); if (!h) continue; share = h[1]; gp = h[2]; }
+  let a = by.get(r.i);
+  if (!a) { a = {i: r.i, n: r.n, p: r.p, last: 0, gp: 0, m: 0, gar: 0, sd: 0, bw: 0, tot: 0, ev: 0, pp: 0, pk: 0, fin: 0, pen: 0, tm: new Map()}; by.set(r.i, a); }
+  const m = r.m * share;
+  a.gp += gp; a.m += m; a.gar += r.gar * share; a.sd += r.sd * share; a.bw += r.b * m; a.tot += r.x * m;
+  a.ev += r.ev * share; a.pp += r.pp * share; a.pk += r.pk * share; a.fin += r.fin * share; a.pen += r.pen * share;
+  for (const t of r.ts) a.tm.set(t[0], (a.tm.get(t[0]) || 0) + t[1] * r.m);
+  if (r.s > a.last) { a.last = r.s; a.n = r.n; a.p = r.p; }
+ }
+ const keep = $('gteam').value;
+ const tl = [...teams].sort();
+ $('gteam').innerHTML = '<option value="">All teams</option>' + tl.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+ if (tl.includes(keep)) $('gteam').value = keep;
+ rows = [...by.values()].filter(a => a.m > 0).map(a => ({
+  i: a.i, n: a.n, p: a.p, gp: a.gp, m: Math.round(a.m),
+  t: [...a.tm.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]).join(', '),
+  gar: a.gar, lo: a.gar - 1.645 * a.sd, hi: a.gar + 1.645 * a.sd, b: a.bw / a.m, x: a.tot / a.m,
+  ev: a.ev, pp: a.pp, pk: a.pk, fin: a.fin, pen: a.pen
+ }));
+ render();
+}
+function render() {
+ const q = $('gq').value.trim().toLowerCase(), qual = $('gqual').checked;
+ const view = rows.filter(r => (!qual || r.gp >= 20) && (!q || r.n.toLowerCase().includes(q)));
+ view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
+ const cl = v => v >= 0 ? 'g' : 'b';
+ $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.gar)}"><strong>${sg(r.gar)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.b)}">${sg(r.b)}</td><td class="${cl(r.x)}">${sg(r.x, 3)}</td><td>${sg(r.ev)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pen)}</td></tr>`).join('')
+  || '<tr><td></td><td colspan="14">No skaters match.</td></tr>';
+ $('gcount').textContent = `${view.length.toLocaleString('en-US')} skaters`;
+}
+async function ensure() {
+ if (R) return;
+ if (!loading) loading = fetch('data_gar.json').then(r => r.json());
+ try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="14">The GAR data did not load.</td></tr>'; return; }
+ const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
+ VIEWS = views(seasons);
+ $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
+ $('gview').value = String(LAST_FULL);
+ head(); build();
+}
+function page(p) {
+ $('pgT').hidden = p !== 'trans'; $('pgG').hidden = p !== 'gar';
+ document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.pg === p));
+ if (p === 'gar') { ensure(); try { history.replaceState(null, '', '#gar'); } catch (e) {} }
+ else if (location.hash === '#gar') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => page(b.dataset.pg)));
+$('ghd').addEventListener('click', e => { const th = e.target.closest('th'); if (!th || th.dataset.k === 'rk') return; const k = th.dataset.k; if (k === sortK) sortDir *= -1; else { sortK = k; sortDir = ['n', 't', 'p'].includes(k) ? 1 : -1; } head(); render(); });
+['gq', 'gqual'].forEach(id => $(id).addEventListener('input', render));
+['gview', 'gteam'].forEach(id => $(id).addEventListener('change', build));
+document.querySelectorAll('.seg2 button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg2 button').forEach(x => x.setAttribute('aria-pressed', x === b)); build(); }));
+addEventListener('hashchange', () => { if (location.hash === '#gar') page('gar'); else if (/^#(?:[a-z0-9]+-)?p\d+$/.test(location.hash)) page('trans'); });
+head();
+if (location.hash === '#gar') page('gar');
+}
+</script>
+
 </body>
 </html>
