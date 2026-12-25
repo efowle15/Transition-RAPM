@@ -1,0 +1,10 @@
+# Monthly PR when a pinned GitHub Action has a new version
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
