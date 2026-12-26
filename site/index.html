@@ -24,7 +24,7 @@ body{font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 -->
 </head>
 <body>
-<nav class="wrap tabs" role="tablist" aria-label="Pages"><button role="tab" data-pg="trans" aria-selected="true">Transition RAPM</button><button role="tab" data-pg="gar" aria-selected="false">GAR</button></nav>
+<div class="wrap tabs"><div class="tl" role="tablist" aria-label="Pages"><button role="tab" data-pg="trans" aria-selected="true">Transition RAPM</button><button role="tab" data-pg="gar" aria-selected="false">GAR</button></div><a href="transition-methodology.html">Transition method</a><a href="gar-methodology.html">GAR method</a></div>
 <div id="pgT">
 
 <style>
@@ -289,7 +289,9 @@ Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30p
 </script>
 
 <style>
-.tabs{display:flex;gap:4px;padding-top:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding-top:18px}
+.tl{display:flex;gap:4px}
+.tabs a{display:inline-flex;align-items:center;font:600 14px Inter,sans-serif;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:0 14px;min-height:36px}
 .tabs button{font:600 14px Inter,sans-serif;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 14px;min-height:36px;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .seg2{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
