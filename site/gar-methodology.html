@@ -93,7 +93,7 @@
 <li>The xG model is a gradient-boosted classifier. The NHL has no shot locations for 2007-08 and 2008-09, so those seasons use distance and shot type only.</li>
 <li>The 5v5 ratings are a weighted ridge regression, one season at a time, shrunk toward each player's starting point instead of toward zero. The penalty (100,000) was picked by cross-validation. Last season's effect on shot attempts also feeds the 5v5 starting point.</li>
 <li>The starting-point weights and age curves for each season are fit on all the other seasons, later ones included. The half-season check above uses the finished model.</li>
-<li>Actual GAR uses the same regressions with a penalty of 10,000 and no starting point. Added up by team, it recovers about 87 to 97% of the actual 5v5 xG differences, depending on the season, and somewhat less on special teams, so it's still a bit conservative. Both numbers use the same replacement level.</li>
+<li>Actual GAR uses the same regressions with a penalty of 10,000 and no starting point. Added up by team, it recovers about 87 to 98% of the actual 5v5 xG differences, depending on the season, and somewhat less on special teams, so it's still a bit conservative. Both numbers use the same replacement level.</li>
 <li>Penalties count minors as 1, double minors as 2 and majors as 2.5. Offsetting penalties are dropped.</li>
 <li>The transition ratings on this site are a separate model and aren't added to GAR. More time in the offensive zone already shows up in a player's 5v5 xG, so adding them would count some of it twice.</li>
 </ul>
