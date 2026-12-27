@@ -48,8 +48,8 @@ label.chk input{width:16px;height:16px;accent-color:var(--good)}
 </style>
 <header class="wrap">
  <h1>Transition RAPM: every NHL skater</h1>
- <p class="sub">Who helps his team win the battle for territory at 5-on-5, and what that's worth in expected goals. Pick a three-season window or a single season, sort any column, and click a player for a shareable card.</p>
- <p class="how">The model estimates which zone the puck is in for every second of 5-on-5, using the events the NHL records (shots, faceoffs, hits and so on) and on-the-fly line changes. The NHL's puck tracking covers only the seconds before goals, so it's used mostly to check and fine-tune those estimates, and it helps place the puck only in those few seconds. Each skater is then rated on four parts of transition, exits and entries for his team and against it, adjusted for teammates, opponents, coaches, the score and where shifts start. The overall rating is measured separately, not added up from the four: it's how much more time his team spends in the offensive zone than the opponent with him on the ice, converted to expected goals at the league rate of about 0.11 per offensive-zone minute. That's why a player's overall percentile can differ from the average of his four. A percentile shows rank, not size, so a 90th-percentile part may be worth less than what a 30th-percentile part costs, and the overall also picks up things the four parts miss, like how long his team holds the zone once it gets there.</p>
+ <p class="sub">How much each skater helps his team win the territory battle at 5-on-5, measured in expected goals (xG). Click a player for a shareable card.</p>
+ <p class="how">The NHL doesn't publish zone exits or entries, so the model estimates where the puck was from recorded events and line changes. Each skater is rated on exits and entries, on offense and defense, with adjustments for teammates, opponents and other factors. The overall rating is measured separately, from time in the offensive zone, so it isn't an average of the four. <a href="transition-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="view" aria-label="Seasons"><option value="cur">3 seasons: 2024-25 to now</option><option value="w2326">3 seasons: 2023-24 to 2025-26</option><option value="2627">2026-27 only (to date)</option><option value="2526">2025-26 only</option><option value="2425">2024-25 only</option><option value="2324">2023-24 only</option></select>
   <input type="search" id="q" placeholder="Search players" aria-label="Search players">
@@ -84,6 +84,10 @@ td.off{color:var(--mute)}
 .pc i{display:block;width:52px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
 .pc i b{position:absolute;inset:0 auto 0 0;border-radius:3px}
 .note{color:var(--mute);font-size:13.5px;max-width:90ch;margin:14px 0 40px}
+.note ul{margin:0 0 10px;padding-inline-start:18px}
+.note li{margin-bottom:5px}
+.note strong{color:var(--ink);font-weight:600}
+.sub a,.how a{color:inherit;text-decoration-color:var(--good);text-underline-offset:3px}
 </style>
 <main class="wrap">
  <div class="sheet">
@@ -92,14 +96,24 @@ td.off{color:var(--mute)}
    <tbody id="tb"></tbody>
   </table>
  </div>
- <p class="note">Three-season windows weight the most recent season 1, the one before 0.5 and the first 0.25; single seasons stand alone. 2026-27 runs through <span id="thru">Dec. 13, 2026</span>, and the site updates nightly. Percentiles compare each skater to his position (forwards or defensemen) among those with 250+ 5v5 minutes in the same view (weighted minutes for the windows); higher is always better. Net xG/60 is offensive-zone time converted at the league rate of about 0.11 xG per offensive-zone minute. Exit offense: how quickly his team gets out of its zone. Exit defense: how quickly opponents get out of theirs. Entry offense and defense: how often each side gets into the other's zone. In the 2024-25-to-now window, teams are current NHL rosters, and a gray team is the last team of a skater not on an NHL roster now. Single seasons rate a player's full season and list every team he played for, in order; filtering by team finds him under each one. the 2023-24 to 2025-26 window shows his 2025-26 team. Data: NHL play-by-play, shift charts and EDGE goal tracking.</p>
+ <div class="note">
+  <ul>
+   <li><strong>Net xG/60:</strong> the overall rating, in expected goals per 60 minutes compared with an average player at his position.</li>
+   <li><strong>Exit off. and exit def.:</strong> how quickly his team gets out of its own zone, and how well it keeps opponents in theirs.</li>
+   <li><strong>Entry off. and entry def.:</strong> how often his team gets into the offensive zone, and how well it keeps opponents out of its own.</li>
+   <li><strong>Percentiles:</strong> compared with forwards or defensemen who have at least 250 minutes in the same view. Higher is better.</li>
+   <li><strong>Three-season views:</strong> the latest season counts fully, the one before counts half and the first counts a quarter. Minutes are weighted the same way.</li>
+   <li><strong>Teams:</strong> the 2024-25 to now view shows current rosters, with a player's last team in gray if he isn't on one. The 2023-24 to 2025-26 view shows his 2025-26 team. Single seasons list every team he played for.</li>
+  </ul>
+  <p>2026-27 runs through <span id="thru">Dec. 13, 2026</span>. The site updates nightly. Data: NHL play-by-play, shift charts and EDGE goal tracking.</p>
+ </div>
 </main>
 </div>
 
 <div id="pgG" hidden>
 <header class="wrap">
  <h1>GAR: every NHL skater</h1>
- <p class="sub">How many goals above replacement each skater is worth. The GAR rating is what he'd give his team over a 1,200-minute season, judging by everything the model knows about him right now. Actual GAR is what he has contributed so far, from his results alone. Pick a season or a span, sort any column, and filter by team or position.</p>
+ <p class="sub">How many more goals each skater is worth than an AHL call-up playing the same minutes. The GAR rating estimates how good he is now, and Actual GAR adds up what he has done so far. <a href="gar-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
@@ -118,7 +132,18 @@ td.off{color:var(--mute)}
    <tbody id="gtb"><tr><td></td><td colspan="12">Loading…</td></tr></tbody>
   </table>
  </div>
- <p class="note"><strong>GAR per 1,200 min</strong>, his GAR rating, is his current level, in goals above a replacement-level player over the same 1,200-minute season for everyone (1,000 5v5, 100 power-play and 100 penalty-kill minutes). It covers 5v5 and special-teams expected goals, shooting and penalties, and it's pulled toward a starting point: last season's rating moved for age or, for newcomers, a projection from draft slot, age and pre-NHL scoring. The 90% range is where his true rating likely falls. 5v5, PP, PK, shooting and penalties are the parts of the rating in goals vs. an average player at his position; add them up, then add 4.5 for forwards or 1.4 for defensemen (the gap from average down to replacement) to get the rating. <strong>Actual GAR</strong> is what he has added in the minutes he has played, from that season's results only: no projection and no earlier seasons. It counts his own goals above expected, the penalties he took and drew, and his share of the expected goals his team created and allowed with him on the ice, adjusted for teammates, opponents and the score. It's a total, so it grows with ice time, and it includes luck. Over several seasons, the rating is from his most recent one and Actual GAR is the sum. Replacement level is what 23+ AHL call-ups who arrived after their team's fifth game did in their first 10 NHL games, including those sent straight back: −0.224 goals per 60 for forwards and −0.071 for defensemen. With a team picked, a player traded mid-season counts only his games with that team and a share of his Actual GAR based on minutes, while his rating stays the same. Seasons 2007-08 to 2026-27; 2026-27 runs through <span id="gthru">Dec. 20, 2026</span> and updates nightly, and 2007-08 and 2008-09 use a simpler xG model from nhl.com event reports. Data: NHL play-by-play and shift charts.</p>
+ <div class="note">
+  <ul>
+   <li><strong>GAR per 1,200 min:</strong> his GAR rating, or how many goals above replacement he'd be worth over 1,000 minutes at 5v5, 100 on the power play and 100 on the penalty kill. It combines this season's results with what the model expected from him beforehand.</li>
+   <li><strong>90% range:</strong> where his true rating likely falls.</li>
+   <li><strong>Actual GAR:</strong> what he has added in the minutes he has played, from that season's results only. It includes luck and grows with ice time.</li>
+   <li><strong>5v5, PP, PK, Shooting and Penalties:</strong> the parts of the rating, in goals compared with an average player at his position. To get the rating, add them up, then add 4.5 for forwards or 1.4 for defensemen.</li>
+   <li><strong>Replacement level:</strong> how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
+   <li><strong>Several seasons:</strong> the rating is from his most recent season, and Actual GAR is the total.</li>
+   <li><strong>Traded players:</strong> if you pick a team, Actual GAR is split by minutes, and the rating stays the same.</li>
+  </ul>
+  <p>2026-27 runs through <span id="gthru">Dec. 20, 2026</span>. The site updates nightly. Data: NHL play-by-play and shift charts since 2007-08. The first two seasons use a simpler xG model.</p>
+ </div>
 </main>
 </div>
 
