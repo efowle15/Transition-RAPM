@@ -22,9 +22,9 @@
 <h2>The site shows two versions of GAR</h2>
 <ul>
 <li><strong>GAR rating</strong> estimates how good a player is right now. It's the number of goals above replacement he'd be worth over 1,200 minutes: 1,000 at 5v5, 100 on the power play and 100 on the penalty kill.</li>
-<li><strong>Actual GAR</strong> adds up what he has done in the minutes he has played. It uses only that season's results, so it includes luck and grows with ice time.</li>
+<li><strong>Actual GAR</strong> adds up what he has done in the minutes he has played. It uses only that season's results, so it includes luck and grows with ice time. It also counts 4v4, 3v3, shifts with a goalie pulled and shorthanded offense, which the rating leaves out.</li>
 </ul>
-<p>If you're wondering who will be good next year, I'd go with the rating. Among players with at least 40 games in both seasons, its correlation with the following season's results is 0.45, compared with 0.36 for actual results per minute. If you want to know who has helped his team the most to date, on the other hand, Actual GAR is the one to look at.</p>
+<p>If you're wondering who will be good next year, I'd go with the rating. Among players with at least 40 games in both seasons, its correlation with the following season's results is 0.46, compared with 0.37 for actual results per minute. If you want to know who has helped his team the most to date, on the other hand, Actual GAR is the one to look at.</p>
 <p>I didn't come up with GAR, of course. Evolving-Hockey publishes a well-known <a href="https://evolving-hockey.com/glossary/goals-above-replacement/">GAR model</a>, and I borrowed the 1,200-minute season from HockeyViz's <a href="https://hockeyviz.com/txt/sG">sG model</a>.</p>
 
 <h2>GAR combines 5v5 play, special teams, shooting and penalties</h2>
@@ -61,8 +61,8 @@
 <p>Evolving-Hockey defines replacement level differently. At even strength, it uses players outside each team's top 13 forwards and top seven defensemen.</p>
 
 <h2>William Eklund is an example of a player who rated well in 2025-26 despite poor results</h2>
-<div class="scroll"><table><tr><th>William Eklund, 2025-26</th><th>GAR rating (1,200 min)</th><th>Actual GAR (1,364 min)</th></tr><tr><td>5v5 play</td><td>+3.1</td><td>+0.7</td></tr><tr><td>Power play</td><td>−0.2</td><td>−1.5</td></tr><tr><td>Penalty kill</td><td>+0.1</td><td>−0.1</td></tr><tr><td>Shooting</td><td>−1.7</td><td>−6.1</td></tr><tr><td>Penalties</td><td>+0.9</td><td>+1.2</td></tr><tr><td>Average down to replacement</td><td>+4.5</td><td>+5.1</td></tr><tr class="sum"><td>Total</td><td>+6.7</td><td>−0.6</td></tr></table></div>
-<p>Eklund's rating ranked 92nd among 476 forwards with at least 20 games. If we figure three first-line forwards for each of the 32 teams, that makes him a first-line-caliber forward, just barely. The trouble is that his Actual GAR was slightly below replacement level, mostly because he scored about six fewer goals than an average forward would have on the same shots. Shooting is notoriously fickle from one season to the next, so the rating only takes away 1.7 goals for it. I'd bet on the rating here, though I'm a Sharks fan and probably not the most neutral judge.</p>
+<div class="scroll"><table><tr><th>William Eklund, 2025-26</th><th>GAR rating (1,200 min)</th><th>Actual GAR (1,446 min)</th></tr><tr><td>5v5 play</td><td>+3.1</td><td>+0.7</td></tr><tr><td>Power play</td><td>−0.2</td><td>−1.5</td></tr><tr><td>Penalty kill</td><td>+0.1</td><td>−0.1</td></tr><tr><td>4v4, 3v3 and goalie pulled</td><td>Not counted</td><td>+1.1</td></tr><tr><td>Shorthanded offense, for and against</td><td>Not counted</td><td>+0.2</td></tr><tr><td>Shooting</td><td>−1.7</td><td>−7.9</td></tr><tr><td>Penalties</td><td>+0.9</td><td>+1.2</td></tr><tr><td>Average down to replacement</td><td>+4.5</td><td>+5.4</td></tr><tr class="sum"><td>Total</td><td>+6.7</td><td>−0.9</td></tr></table></div>
+<p>Eklund's rating ranked 92nd among 476 forwards with at least 20 games. If we figure three first-line forwards for each of the 32 teams, that makes him a first-line-caliber forward, just barely. The trouble is that his Actual GAR was slightly below replacement level, mostly because he scored about eight fewer goals than an average forward would have on the same shots. Shooting is notoriously fickle from one season to the next, so the rating only takes away 1.7 goals for it. I'd bet on the rating here, though I'm a Sharks fan and probably not the most neutral judge.</p>
 
 <h2>A typical GAR rating could be off by about five goals</h2>
 <p>For a player with at least 60 games, the model is 90% confident that his true rating is within about five goals of the one shown. To check that, I fit the model on half of each season and predicted the other half. The results landed inside the 90% range 89.8% of the time. The chart below shows the top 10 ratings from 2025-26.</p>
@@ -75,7 +75,7 @@
 <ul>
 <li>Public data doesn't show things like gap control or blocked passing lanes, so defensive ratings miss some of what good defenders do.</li>
 <li>Every rating includes 100 minutes each of power play and penalty kill. For players who rarely play there, that part is mostly a guess.</li>
-<li>GAR doesn't include goalies, faceoffs, 4v4 or 3v3.</li>
+<li>GAR doesn't include goalies or faceoffs, and the rating doesn't include 4v4, 3v3, shifts with a goalie pulled or shorthanded offense.</li>
 </ul>
 
 <section class="fine">
@@ -88,6 +88,8 @@
 <li>Prior weights and age curves for each season are fit on all other seasons, including later ones.</li>
 <li>In the shooting rating, each earlier season counts 15% less than the one after it.</li>
 <li>Actual GAR uses the same regressions with a ridge penalty of 10,000 and no prior. Added up by team, it recovers about 87% to 98% of actual 5v5 xG differences, depending on the season, and somewhat less on special teams.</li>
+<li>In Actual GAR, 4v4 and 3v3 get their own regression, and so do shifts with a goalie pulled. Those have fewer minutes, so their ridge penalties are lighter (1,000 and 3,000).</li>
+<li>Shorthanded offense in Actual GAR is a credit or charge for the xG a player's team creates on the penalty kill and gives up on the power play.</li>
 <li>Minors count as 1 penalty, double minors as 2 and majors as 2.5. Offsetting penalties are dropped.</li>
 </ul>
 </section>
