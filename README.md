@@ -23,7 +23,7 @@ The other site views (2023-24, 2024-25 and 2025-26 alone, and the 2023-24 to 202
 | Path | What it is |
 |---|---|
 | `site/` | The web page and its data files, one per view, plus `meta.json` (data-through date) |
-| `site/data_gar.json` | The GAR page's data: one row per skater-season, 2007-08 to 2026-27, from the prior-informed RAPM ratings with aging built in the NHL_Rookie_Analysis repo. Earlier seasons are fixed; 2026-27 is refit nightly there (`scripts/nightly_gar.py`), which pushes this file and `site/gar_meta.json` (data-through date shown on the page). |
+| `site/data_gar.json` | The GAR page's data: one row per skater-season, 2007-08 to 2026-27, from the prior-informed RAPM ratings with aging built in the NHL_Rookie_Analysis repo. The page's GAR rating (per 1,200 minutes) is `r`, Actual GAR is `ag`. Earlier seasons are fixed; 2026-27 is refit nightly there (`scripts/nightly_gar.py`), which pushes this file and `site/gar_meta.json` (data-through date shown on the page). |
 | `site/transition-methodology.html`, `site/gar-methodology.html` | How each model works, in plain English. Written by hand (styles in `site/methodology.css`); the nightly jobs don't touch them, so update them when a model changes. |
 | `v3/` | Model code, fitted parameters and the processed 2024-25 and 2025-26 seasons the 3-season window needs |
 | `data/raw_gz/20262027/` | Every 2026-27 game saved so far: play-by-play plus shifts, gzipped |

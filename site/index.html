@@ -99,7 +99,7 @@ td.off{color:var(--mute)}
 <div id="pgG" hidden>
 <header class="wrap">
  <h1>GAR: every NHL skater</h1>
- <p class="sub">Goals above replacement from a prior-informed RAPM model: 5v5 and special-teams expected goals, shooting and penalties, on the minutes each skater actually played. Every rating starts from a prospect projection and shifts toward his NHL results as he plays. Pick a season or a span, sort any column, and filter by team or position.</p>
+ <p class="sub">How many goals above replacement each skater is worth. The GAR rating is what he'd give his team over a 1,200-minute season, judging by everything the model knows about him right now. Actual GAR is what he has contributed so far, from his results alone. Pick a season or a span, sort any column, and filter by team or position.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
@@ -115,10 +115,10 @@ td.off{color:var(--mute)}
  <div class="sheet">
   <table class="gt">
    <thead><tr id="ghd"></tr></thead>
-   <tbody id="gtb"><tr><td></td><td colspan="14">Loading…</td></tr></tbody>
+   <tbody id="gtb"><tr><td></td><td colspan="12">Loading…</td></tr></tbody>
   </table>
  </div>
- <p class="note">GAR is a season total: his goal impact on his actual 5v5, power-play and penalty-kill minutes, minus what a replacement-level player would give in the same minutes, so 0 is replacement level and an average regular is well above it. Replacement level is what 23+ AHL call-ups who arrived after their team's fifth game did in their first 10 NHL games, including those sent straight back: −0.224 goals per 60 for forwards and −0.071 for defensemen. Ratings include aging: before each season, a player's last rating moves by what usually happens at his age (separate curves for offense and defense, forwards and defensemen, and for hitting the net, beating the goalie and drawing penalties), and newcomers start from a career projection adjusted for their age. The age curves only see players who stayed in the league, so the true decline with age is probably steeper. The 90% range is where his true GAR likely falls; over several seasons the ranges are added as if the seasons' errors move together, which is cautious. "Above avg, 1,200 min" is what he would add in one situation-neutral season everyone plays (1,000 5v5, 100 PP and 100 PK minutes), where 0 is an average player at his position; over several seasons it is the minute-weighted average. Per 60 is his goal impact vs. an average player at his position on his actual minutes. 5v5, PP, PK, shooting and penalties are goals vs. average over his actual minutes; GAR adds the gap from average down to replacement. With a team picked, a player traded mid-season counts only his share of minutes and games with that team. Seasons 2007-08 to 2026-27; 2026-27 runs through <span id="gthru">Dec. 20, 2026</span> and updates nightly, and 2007-08 and 2008-09 use a simpler xG model from nhl.com event reports. Data: NHL play-by-play and shift charts.</p>
+ <p class="note"><strong>GAR per 1,200 min</strong>, his GAR rating, is his current level, in goals above a replacement-level player over the same 1,200-minute season for everyone (1,000 5v5, 100 power-play and 100 penalty-kill minutes). It covers 5v5 and special-teams expected goals, shooting and penalties, and it's pulled toward a starting point: last season's rating moved for age or, for newcomers, a projection from draft slot, age and pre-NHL scoring. The 90% range is where his true rating likely falls. 5v5, PP, PK, shooting and penalties are the parts of the rating in goals vs. an average player at his position; add them up, then add 4.5 for forwards or 1.4 for defensemen (the gap from average down to replacement) to get the rating. <strong>Actual GAR</strong> is what he has added in the minutes he has played, from that season's results only: no projection and no earlier seasons. It counts his own goals above expected, the penalties he took and drew, and his share of the expected goals his team created and allowed with him on the ice, adjusted for teammates, opponents and the score. It's a total, so it grows with ice time, and it includes luck. Over several seasons, the rating is from his most recent one and Actual GAR is the sum. Replacement level is what 23+ AHL call-ups who arrived after their team's fifth game did in their first 10 NHL games, including those sent straight back: −0.224 goals per 60 for forwards and −0.071 for defensemen. With a team picked, a player traded mid-season counts only his games with that team and a share of his Actual GAR based on minutes, while his rating stays the same. Seasons 2007-08 to 2026-27; 2026-27 runs through <span id="gthru">Dec. 20, 2026</span> and updates nightly, and 2007-08 and 2008-09 use a simpler xG model from nhl.com event reports. Data: NHL play-by-play and shift charts.</p>
 </main>
 </div>
 
@@ -300,7 +300,7 @@ Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30p
 .seg2 button[aria-pressed=true]{background:var(--alt);color:var(--ink);font-weight:600}
 #gview{flex:0 1 250px;font-weight:600}
 #gcount{margin-inline-start:auto;color:var(--mute);font-size:14px}
-table.gt{min-width:1180px}
+table.gt{min-width:1080px}
 table.gt tbody tr{cursor:default}
 td.rng{color:var(--mute)}
 </style>
@@ -312,11 +312,10 @@ const sg = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 
 const lab = s => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 const COLS = [
  {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'gp', l:'GP'}, {k:'m', l:'Min'},
- {k:'gar', l:'GAR'}, {k:'lo', l:'90% range'}, {k:'b', l:'Above avg, 1,200 min'}, {k:'x', l:'Per 60 vs. avg'},
+ {k:'r', l:'GAR per 1,200 min'}, {k:'lo', l:'90% range'}, {k:'ag', l:'Actual GAR'},
  {k:'ev', l:'5v5'}, {k:'pp', l:'PP'}, {k:'pk', l:'PK'}, {k:'fin', l:'Shooting'}, {k:'pen', l:'Penalties'}
 ];
-let R = null, rows = [], sortK = 'gar', sortDir = -1, pos = '', loading = null;
-const LAST_FULL = 20252026;
+let R = null, rows = [], sortK = 'r', sortDir = -1, pos = '', loading = null;
 function views(seasons) {
  const v = [];
  const s3 = seasons.slice(-3);
@@ -340,12 +339,11 @@ function build() {
   let share = 1, gp = r.gp;
   if (team) { const h = r.ts.find(t => t[0] === team); if (!h) continue; share = h[1]; gp = h[2]; }
   let a = by.get(r.i);
-  if (!a) { a = {i: r.i, n: r.n, p: r.p, last: 0, gp: 0, m: 0, gar: 0, sd: 0, bw: 0, tot: 0, ev: 0, pp: 0, pk: 0, fin: 0, pen: 0, tm: new Map()}; by.set(r.i, a); }
+  if (!a) { a = {i: r.i, n: r.n, p: r.p, last: 0, now: null, gp: 0, m: 0, ag: 0, tm: new Map()}; by.set(r.i, a); }
   const m = r.m * share;
-  a.gp += gp; a.m += m; a.gar += r.gar * share; a.sd += r.sd * share; a.bw += r.b * m; a.tot += r.x * m;
-  a.ev += r.ev * share; a.pp += r.pp * share; a.pk += r.pk * share; a.fin += r.fin * share; a.pen += r.pen * share;
+  a.gp += gp; a.m += m; a.ag += r.ag * share;
   for (const t of r.ts) a.tm.set(t[0], (a.tm.get(t[0]) || 0) + t[1] * r.m);
-  if (r.s > a.last) { a.last = r.s; a.n = r.n; a.p = r.p; }
+  if (r.s > a.last) { a.last = r.s; a.now = r; a.n = r.n; a.p = r.p; }
  }
  const keep = $('gteam').value;
  const tl = [...teams].sort();
@@ -354,8 +352,8 @@ function build() {
  rows = [...by.values()].filter(a => a.m > 0).map(a => ({
   i: a.i, n: a.n, p: a.p, gp: a.gp, m: Math.round(a.m),
   t: [...a.tm.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]).join(', '),
-  gar: a.gar, lo: a.gar - 1.645 * a.sd, hi: a.gar + 1.645 * a.sd, b: a.bw / a.m, x: a.tot / a.m,
-  ev: a.ev, pp: a.pp, pk: a.pk, fin: a.fin, pen: a.pen
+  r: a.now.r, lo: a.now.r - 1.645 * a.now.rsd, hi: a.now.r + 1.645 * a.now.rsd, ag: a.ag,
+  ev: a.now.r5, pp: a.now.rpp, pk: a.now.rpk, fin: a.now.rf, pen: a.now.rpn
  }));
  render();
 }
@@ -364,18 +362,18 @@ function render() {
  const view = rows.filter(r => (!qual || r.gp >= 20) && (!q || r.n.toLowerCase().includes(q)));
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  const cl = v => v >= 0 ? 'g' : 'b';
- $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.gar)}"><strong>${sg(r.gar)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.b)}">${sg(r.b)}</td><td class="${cl(r.x)}">${sg(r.x, 3)}</td><td>${sg(r.ev)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pen)}</td></tr>`).join('')
-  || '<tr><td></td><td colspan="14">No skaters match.</td></tr>';
+ $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}">${sg(r.ag)}</td><td>${sg(r.ev)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pen)}</td></tr>`).join('')
+  || '<tr><td></td><td colspan="12">No skaters match.</td></tr>';
  $('gcount').textContent = `${view.length.toLocaleString('en-US')} skaters`;
 }
 async function ensure() {
  if (R) return;
  if (!loading) loading = fetch('data_gar.json', {cache: 'no-store'}).then(r => r.json());
- try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="14">The GAR data did not load.</td></tr>'; return; }
+ try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="12">The GAR data did not load.</td></tr>'; return; }
  const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
  VIEWS = views(seasons);
  $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
- $('gview').value = String(LAST_FULL);
+ $('gview').value = String(seasons[seasons.length - 1]);
  head(); build();
 }
 function page(p) {
