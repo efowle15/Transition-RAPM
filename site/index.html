@@ -49,7 +49,7 @@ label.chk input{width:16px;height:16px;accent-color:var(--good)}
 <header class="wrap">
  <h1>Transition RAPM ratings for every NHL skater</h1>
  <p class="sub">These ratings estimate how much each skater helps his team spend more time in the offensive zone than its opponents at 5-on-5, measured in expected goals (xG). Click a player for a shareable card.</p>
- <p class="how">The NHL doesn't publish zone exits or entries, so the model estimates where the puck was from recorded events and line changes. Each skater is rated on exits and entries, on offense and defense, with adjustments for teammates, opponents and other factors. The overall rating is measured separately, from time in the offensive zone, so it isn't an average of the four. <a href="transition-methodology.html">Read how it works</a>.</p>
+ <p class="how">The NHL doesn't publish zone exits or entries, so I use a model that estimates where the puck was from recorded events and line changes. It isn't perfect, but the ratings hold up pretty well from one season to the next. Each skater is rated on exits and entries, on offense and defense, with adjustments for teammates, opponents and other factors. The overall rating is measured separately, from time in the offensive zone, so it isn't an average of the four. <a href="transition-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="view" aria-label="Seasons"><option value="cur">3 seasons: 2024-25 to now</option><option value="w2326">3 seasons: 2023-24 to 2025-26</option><option value="2627">2026-27 only (to date)</option><option value="2526">2025-26 only</option><option value="2425">2024-25 only</option><option value="2324">2023-24 only</option></select>
   <input type="search" id="q" placeholder="Search players" aria-label="Search players">
@@ -113,7 +113,7 @@ td.off{color:var(--mute)}
 <div id="pgG" hidden>
 <header class="wrap">
  <h1>GAR ratings for every NHL skater</h1>
- <p class="sub">GAR (goals above replacement) estimates how many more goals each skater is worth than an AHL call-up playing the same minutes. The GAR rating estimates how good he is now, and Actual GAR adds up what he has done so far. <a href="gar-methodology.html">Read how it works</a>.</p>
+ <p class="sub">GAR (goals above replacement) estimates how many more goals each skater is worth than an AHL call-up playing the same minutes. The GAR rating estimates how good he is now, and Actual GAR adds up what he has done so far. If you're wondering who will be good next year, I'd go with the rating. <a href="gar-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
