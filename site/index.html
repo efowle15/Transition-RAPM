@@ -112,8 +112,8 @@ td.off{color:var(--mute)}
 
 <div id="pgG" hidden>
 <header class="wrap">
- <h1>GAR ratings for every NHL skater</h1>
- <p class="sub">GAR (goals above replacement) estimates how many more goals each skater is worth than an AHL call-up playing the same minutes. The GAR rating estimates how good he is now, and Actual GAR adds up what he has done so far. If you're wondering who will be good next year, I'd go with the rating. <a href="gar-methodology.html">Read how it works</a>.</p>
+ <h1>Ratings and GAR for every NHL skater</h1>
+ <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. Actual GAR (goals above replacement) adds up what he has done so far, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. <a href="gar-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
@@ -134,11 +134,11 @@ td.off{color:var(--mute)}
  </div>
  <div class="note">
   <ul>
-   <li><strong>GAR per 1,200 min</strong> is a player's GAR rating, or how many goals above replacement he'd be worth over 1,000 minutes at 5v5, 100 on the power play and 100 on the penalty kill. It combines this season's results with what the model expected from him beforehand.</li>
+   <li><strong>Rating</strong> is goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at 5v5, 100 on the power play and 100 on the penalty kill. An average player is 0. It combines this season's results with what the model expected from him beforehand.</li>
    <li>The model is 90% confident that a player's true rating is within the <strong>90% range</strong>.</li>
-   <li><strong>Actual GAR</strong> is what he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</li>
-   <li><strong>5v5, PP, PK, Shooting and Penalties</strong> are the parts of the rating, in goals compared with an average player at his position. To get the rating, add them up, then add 4.5 for forwards or 1.4 for defensemen.</li>
-   <li><strong>Replacement level</strong> is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
+   <li><strong>Actual GAR</strong> is how many goals above replacement he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</li>
+   <li><strong>5v5, PP, PK, Shooting and Penalties</strong> are the parts of the rating, in goals compared with an average player at his position. They add up to the rating.</li>
+   <li><strong>Replacement level</strong>, which only Actual GAR uses, is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
    <li>If you pick several seasons, the rating comes from a player's most recent season and Actual GAR is the total.</li>
    <li>If you pick a team, a traded player's Actual GAR is split by minutes and his rating stays the same.</li>
   </ul>
@@ -337,7 +337,7 @@ const sg = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 
 const lab = s => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 const COLS = [
  {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'gp', l:'GP'}, {k:'m', l:'Min'},
- {k:'r', l:'GAR per 1,200 min'}, {k:'lo', l:'90% range'}, {k:'ag', l:'Actual GAR'},
+ {k:'r', l:'Rating (1,200 min)'}, {k:'lo', l:'90% range'}, {k:'ag', l:'Actual GAR'},
  {k:'ev', l:'5v5'}, {k:'pp', l:'PP'}, {k:'pk', l:'PK'}, {k:'fin', l:'Shooting'}, {k:'pen', l:'Penalties'}
 ];
 let R = null, rows = [], sortK = 'r', sortDir = -1, pos = '', loading = null;
@@ -377,7 +377,7 @@ function build() {
  rows = [...by.values()].filter(a => a.m > 0).map(a => ({
   i: a.i, n: a.n, p: a.p, gp: a.gp, m: Math.round(a.m),
   t: [...a.tm.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]).join(', '),
-  r: a.now.r, lo: a.now.r - 1.645 * a.now.rsd, hi: a.now.r + 1.645 * a.now.rsd, ag: a.ag,
+  r: a.now.b, lo: a.now.b - 1.645 * a.now.rsd, hi: a.now.b + 1.645 * a.now.rsd, ag: a.ag,
   ev: a.now.r5, pp: a.now.rpp, pk: a.now.rpk, fin: a.now.rf, pen: a.now.rpn
  }));
  render();
