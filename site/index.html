@@ -113,7 +113,7 @@ td.off{color:var(--mute)}
 <div id="pgG" hidden>
 <header class="wrap">
  <h1>Ratings and GAR for every NHL skater</h1>
- <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. Actual GAR (goals above replacement) adds up what he has done so far, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. <a href="gar-methodology.html">Read how it works</a>.</p>
+ <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. Actual GAR (goals above replacement) adds up what he has done so far, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. Click a player for a shareable card. <a href="gar-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
@@ -197,9 +197,20 @@ const VIEWS = {
  '2324': {w: 0, head: '2023-24 transition RAPM, 5-on-5', foot: '2023-24 season only.'}
 };
 const cache = {};
+// one dialog and canvas serve both pages: whichever page opened the card sets how it is drawn and the link to go back to
+let paint = null, backTo = '';
+const redraw = () => { if (paint && $('dlg').open) paint(); };
+const fonts = Promise.all(['800 90px', '700 30px', '600 26px', '500 22px', '400 20px'].map(f => document.fonts.load(`${f} Inter`).catch(() => null)));
+function openCard(name, fn, link, back) {
+ paint = fn; backTo = back; fn();
+ $('dname').textContent = name; $('png').style.display = 'none'; $('msg').textContent = '';
+ document.querySelectorAll('tbody tr.sel').forEach(e => e.classList.remove('sel'));
+ try { history.replaceState(null, '', link); } catch (e) {}
+ if (!$('dlg').open) $('dlg').showModal();
+}
 let THRU = 'Dec. 13, 2026';
-fetch('gar_meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) $('gthru').textContent = m.through_label; }).catch(() => {});
-fetch('meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { THRU = m.through_label; $('thru').textContent = THRU; if (sel && $('dlg').open) draw(sel); } }).catch(() => {});
+fetch('gar_meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { $('gthru').textContent = m.through_label; redraw(); } }).catch(() => {});
+fetch('meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { THRU = m.through_label; $('thru').textContent = THRU; redraw(); } }).catch(() => {});
 const loadView = v => cache[v] || (cache[v] = fetch(`data_${v}.json`, {cache: 'no-cache'}).then(r => r.json()));
 const bar = v => `<span class="pc">${Math.round(v)}<i><b style="width:${Math.max(3, v)}%;background:${v >= 50 ? 'var(--good)' : 'var(--bad)'}"></b></i></span>`;
 
@@ -222,7 +233,7 @@ const TEAM = {ANA: '#F47A38', BOS: '#FFB81C', BUF: '#003087', CGY: '#D2001C', CA
 const logos = {};
 function logo(t) {
  if (!TEAM[t]) return null;
- if (!logos[t]) { const im = logos[t] = new Image(); im.onload = () => { if (sel && $('dlg').open) draw(sel); }; im.src = `logos/${t}.svg`; }
+ if (!logos[t]) { const im = logos[t] = new Image(); im.onload = redraw; im.src = `logos/${t}.svg`; }
  return logos[t].complete && logos[t].naturalWidth ? logos[t] : null;
 }
 const onTeam = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b > 150 ? '#16191D' : '#FFFFFF'; };
@@ -277,11 +288,8 @@ function draw(r) {
  cx.fillStyle = INK; cx.font = '600 21px Inter'; cx.fillText('nhl pbp and EDGE data | @fowleball15', 72, 880);
 }
 function pick(r) {
- sel = r; draw(r); $('dname').textContent = r.n; $('png').style.display = 'none'; $('msg').textContent = '';
- document.querySelectorAll('tbody tr.sel').forEach(e => e.classList.remove('sel'));
- const tr = document.querySelector(`tbody tr[data-i="${r.i}"]`); if (tr) tr.classList.add('sel');
- try { history.replaceState(null, '', `#${V}-p${r.i}`); } catch (e) {}
- if (!$('dlg').open) $('dlg').showModal();
+ sel = r; openCard(r.n, () => draw(r), `#${V}-p${r.i}`, '');
+ const tr = document.querySelector(`#tb tr[data-i="${r.i}"]`); if (tr) tr.classList.add('sel');
 }
 function closeDlg() { $('dlg').close(); }
 
@@ -292,7 +300,7 @@ $('tb').addEventListener('click', e => { const tr = e.target.closest('tr'); if (
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
 $('close').addEventListener('click', closeDlg);
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
-$('dlg').addEventListener('close', () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} });
+$('dlg').addEventListener('close', () => { try { history.replaceState(null, '', backTo || location.pathname + location.search); } catch (e) {} });
 $('copy').addEventListener('click', () => {
  cv.toBlob(async b => {
   try { await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); $('msg').textContent = 'Copied. Paste it into a post.'; }
@@ -324,8 +332,9 @@ function fromHash() {
 }
 $('view').addEventListener('change', () => show($('view').value));
 head();
-Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30px Inter'), document.fonts.load('600 26px Inter'), document.fonts.load('500 22px Inter'), document.fonts.load('400 20px Inter')].map(p => p.catch(e => null)))
+fonts
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
+window.cardKit = {cx, TEAM, GOOD, BAD, INK, MUTE, LINE, PANEL, POSN, ord, logo, onTeam, fit, rr, fonts, openCard};
 }
 </script>
 
@@ -343,7 +352,6 @@ Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30p
 #gcount{margin-inline-start:auto;color:var(--mute);font-size:14px}
 table.gt{min-width:1130px}
 table.gt th,table.gt td{padding-inline:5px}
-table.gt tbody tr{cursor:default}
 td.rng{color:var(--mute)}
 </style>
 <script>
@@ -404,14 +412,91 @@ function render() {
  const view = rows.filter(r => (!qual || r.gp >= 20) && (!q || r.n.toLowerCase().includes(q)));
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  const cl = v => v >= 0 ? 'g' : 'b';
- $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}">${sg(r.ag)}</td><td>${sg(r.evo)}</td><td>${sg(r.evd)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pl)}</td><td>${sg(r.pen)}</td></tr>`).join('')
+ $('gtb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}">${sg(r.ag)}</td><td>${sg(r.evo)}</td><td>${sg(r.evd)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pl)}</td><td>${sg(r.pen)}</td></tr>`).join('')
   || '<tr><td></td><td colspan="15">No skaters match.</td></tr>';
  $('gcount').textContent = `${view.length.toLocaleString('en-US')} skaters`;
 }
+
+/* ---------- card ---------- */
+const K = window.cardKit, cx = K.cx;
+const PARTS = [['r5o', '5v5 offense'], ['r5d', '5v5 defense'], ['rpp', 'Power play'], ['rpk', 'Penalty kill'], ['rf', 'Shooting'], ['rpl', 'Playmaking'], ['rpn', 'Penalties']];
+const LINK = /^#gar-([a-z0-9]+)-p(\d+)$/;
+function draw(v, all) {
+ const W = 1600, H = 900, now = all[all.length - 1], D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0);
+ const sum = k => all.reduce((t, r) => t + r[k], 0), gp = sum('gp'), ag = sum('ag'), many = v.s.length > 1;
+ const same = R.filter(r => r.s === now.s && r.g === now.g), reg = same.filter(r => r.gp >= 20);
+ const early = reg.length < 50, pool = early ? same : reg;             // the first weeks of a season, before anyone has 20 GP
+ const pct = k => { let b = 0, e = 0; for (const r of pool) { if (r[k] < now[k]) b++; else if (r[k] === now[k]) e++; } return Math.min(99, Math.max(1, 100 * (b + e / 2) / pool.length)); };
+ cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
+ const tl = now.ts.map(t => t[0]), tm = cur ? tl[tl.length - 1] : tl[0]; // teams are in date order this season, by minutes in past ones
+ const tc = K.TEAM[tm] || K.MUTE;
+ cx.fillStyle = tc; cx.fillRect(0, 0, W, 18);
+ const im = K.logo(tm);
+ if (im) { const k = Math.min(230 / im.naturalWidth, 160 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, W - 72 - w, 54 + (160 - h) / 2, w, h); }
+ cx.textBaseline = 'alphabetic'; cx.textAlign = 'left';
+ const text = (t, x, y, font, color) => { cx.font = `${font} Inter`; cx.fillStyle = color; cx.fillText(t, x, y); };
+ const right = (t, x, y, font, color) => { cx.textAlign = 'right'; text(t, x, y, font, color); cx.textAlign = 'left'; };
+ text(`${lab(now.s)} rating and GAR${many ? ` since ${lab(v.s[0])}` : ''}`, 72, 96, '600 26px', K.MUTE);
+ K.fit(now.n, 1080, 92, 800); cx.fillStyle = K.INK; cx.fillText(now.n, 68, 196);
+ const team = tl.join(', ');
+ cx.font = '700 28px Inter'; const tw = cx.measureText(team).width + 32;
+ K.rr(72, 224, tw, 44, 8); cx.fillStyle = tc; cx.fill(); text(team, 88, 256, '700 28px', K.onTeam(tc));
+ text(`${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`, 72 + tw + 20, 256, '500 30px', K.MUTE);
+ if (now.gp < 20) right(`Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`, W - 72, 256, '600 22px', K.BAD);
+ // rating panel
+ const who = D ? 'defensemen' : 'forwards', tone = x => +x.toFixed(1) >= 0 ? K.GOOD : K.BAD;
+ K.rr(72, 300, 620, 460, 16); cx.fillStyle = K.PANEL; cx.fill();
+ text('Rating per 1,200 minutes', 108, 356, '600 26px', K.MUTE);
+ const big = sg(now.b); text(big, 100, 512, '800 150px', tone(now.b));
+ const bw = cx.measureText(big).width; text('goals', 118 + bw, 512, '600 38px', K.MUTE);
+ text(`${K.ord(pct('b'))} percentile among ${who}`, 108, 568, '700 32px', K.INK);
+ cx.fillStyle = K.LINE; cx.fillRect(108, 600, 548, 2);
+ text(`${sg(now.b - 1.645 * now.rsd)} to ${sg(now.b + 1.645 * now.rsd)}`, 108, 658, '700 30px', K.INK);
+ text('90% range for the rating', 108, 692, '500 22px', K.MUTE);
+ text(sg(ag), 420, 658, '700 30px', tone(ag));
+ text(many ? `GAR since ${lab(v.s[0])}` : 'Actual GAR', 420, 692, '500 22px', K.MUTE);
+ text('Rating is vs. average, GAR is vs. an AHL call-up', 108, 732, '400 20px', K.MUTE);
+ // parts of the rating; playmaking is rated for forwards only
+ const F = PARTS.filter(p => !(D && p[0] === 'rpl')), bx = 760, x0 = 950, bwid = 330, step = D ? 62 : 52, y0 = 366;
+ right('Goals', 1392, 324, '500 20px', K.MUTE); right('Percentile', W - 72, 324, '500 20px', K.MUTE);
+ F.forEach(([k, name], i) => {
+  const y = y0 + i * step, p = pct(k), c = p >= 50 ? K.GOOD : K.BAD;
+  text(name, bx, y, '700 27px', K.INK);
+  K.rr(x0, y - 17, bwid, 16, 8); cx.fillStyle = K.LINE; cx.fill();
+  K.rr(x0, y - 17, Math.max(16, bwid * p / 100), 16, 8); cx.fillStyle = c; cx.fill();
+  cx.fillStyle = '#9AA3AD'; cx.fillRect(x0 + bwid / 2 - 1, y - 23, 2, 28);
+  right(sg(now[k]), 1392, y, '600 27px', K.INK);
+  right(K.ord(p), W - 72, y + 3, '800 38px', c);
+ });
+ text('Goals are vs. an average player at the position and add up to the rating.', bx, 730, '400 19px', K.MUTE);
+ text('Bars show the percentile, and the ticks mark the middle.', bx, 756, '400 19px', K.MUTE);
+ // footer
+ cx.fillStyle = K.LINE; cx.fillRect(72, 806, W - 144, 2);
+ text(`${cur ? `Through ${$('gthru').textContent}. ` : ''}Percentiles vs. ${pool.length} ${who}${early ? '' : ' with 20+ GP'} in ${lab(now.s)}. 1,200 min = 1,000 at 5v5, 100 PP and 100 PK.`, 72, 846, '400 20px', K.MUTE);
+ text('nhl pbp and shift data | @fowleball15', 72, 880, '600 21px', K.INK);
+}
+// the card always covers all of a player's teams, even when the table is filtered to one
+function pick(id) {
+ const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0], want = new Set(v.s);
+ const all = R.filter(r => r.i === id && want.has(r.s)).sort((a, b) => a.s - b.s);
+ if (!all.length) return;
+ K.openCard(all[all.length - 1].n, () => draw(v, all), `#gar-${v.id}-p${id}`, '#gar');
+ const tr = document.querySelector(`#gtb tr[data-i="${id}"]`); if (tr) tr.classList.add('sel');
+}
+async function fromLink(m) {
+ page('gar'); await Promise.all([ensure(), K.fonts]);
+ if (!R) return;
+ if (VIEWS.some(v => v.id === m[1])) { $('gview').value = m[1]; build(); }
+ pick(+m[2]);
+}
+$('gtb').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) pick(+tr.dataset.i); });
+
 async function ensure() {
  if (R) return;
  if (!loading) loading = fetch('data_gar.json', {cache: 'no-store'}).then(r => r.json());
- try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="15">The GAR data did not load.</td></tr>'; return; }
+ let got; try { got = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="15">The GAR data did not load.</td></tr>'; return; }
+ if (R) return;
+ R = got;
  const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
  VIEWS = views(seasons);
  $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
@@ -429,9 +514,10 @@ $('ghd').addEventListener('click', e => { const th = e.target.closest('th'); if 
 ['gq', 'gqual'].forEach(id => $(id).addEventListener('input', render));
 ['gview', 'gteam'].forEach(id => $(id).addEventListener('change', build));
 document.querySelectorAll('.seg2 button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg2 button').forEach(x => x.setAttribute('aria-pressed', x === b)); build(); }));
-addEventListener('hashchange', () => { if (location.hash === '#gar') page('gar'); else if (/^#(?:[a-z0-9]+-)?p\d+$/.test(location.hash)) page('trans'); });
+addEventListener('hashchange', () => { const m = location.hash.match(LINK); if (m) fromLink(m); else if (location.hash === '#gar') page('gar'); else if (/^#(?:[a-z0-9]+-)?p\d+$/.test(location.hash)) page('trans'); });
 head();
-if (location.hash === '#gar') page('gar');
+const m0 = location.hash.match(LINK);
+if (m0) fromLink(m0); else if (location.hash === '#gar') page('gar');
 }
 </script>
 
