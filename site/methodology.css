@@ -1,5 +1,5 @@
 /* Shared by gar-methodology.html and transition-methodology.html. Colors match index.html. */
-:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F6F7F9,#1D2126);--line:light-dark(#E3E6EA,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--good:light-dark(#1E9E8F,#3FBFB0);--bad:light-dark(#E07B39,#F0904F);--fwd:light-dark(#2A78D6,#3987E5);--def:light-dark(#EB6834,#D95926);--base:light-dark(#B9BFC6,#4A515A);--neu:light-dark(#C9CED4,#4A515A);--rl:light-dark(#D03B3B,#E66767)}
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F6F7F9,#1D2126);--line:light-dark(#E3E6EA,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--good:light-dark(#5B8A45,#8DBB75);--bad:light-dark(#8A5A9E,#B98ACB);--fwd:light-dark(#2A78D6,#3987E5);--def:light-dark(#EB6834,#D95926);--base:light-dark(#B9BFC6,#4A515A);--neu:light-dark(#C9CED4,#4A515A);--rl:light-dark(#D03B3B,#E66767)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:17px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
