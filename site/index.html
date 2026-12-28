@@ -137,7 +137,7 @@ td.off{color:var(--mute)}
    <li><strong>Rating</strong> is goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at 5v5, 100 on the power play and 100 on the penalty kill. An average player is 0. It combines this season's results with what the model expected from him beforehand.</li>
    <li>The model is 90% confident that a player's true rating is within the <strong>90% range</strong>.</li>
    <li><strong>Actual GAR</strong> is how many goals above replacement he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</li>
-   <li><strong>5v5, PP, PK, Shooting, Playmaking and Penalties</strong> are the parts of the rating, in goals compared with an average player at his position. They add up to the rating. Playmaking is how much a forward's passing helps his teammates finish, based on his primary assists.</li>
+   <li><strong>5v5 O, 5v5 D, PP, PK, Shooting, Playmaking and Penalties</strong> are the parts of the rating, in goals compared with an average player at his position. They add up to the rating. 5v5 O is what he adds to his team's scoring chances and 5v5 D is what he takes away from the opponent's, so a plus is good in both. Playmaking is how much a forward's passing helps his teammates finish, based on his primary assists.</li>
    <li><strong>Replacement level</strong>, which only Actual GAR uses, is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
    <li>If you pick several seasons, the rating comes from a player's most recent season and Actual GAR is the total.</li>
    <li>If you pick a team, a traded player's Actual GAR is split by minutes and his rating stays the same.</li>
@@ -326,7 +326,7 @@ Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30p
 #gview{flex:0 1 250px;font-weight:600}
 #gcount{margin-inline-start:auto;color:var(--mute);font-size:14px}
 table.gt{min-width:1130px}
-table.gt th,table.gt td{padding-inline:7px}
+table.gt th,table.gt td{padding-inline:5px}
 table.gt tbody tr{cursor:default}
 td.rng{color:var(--mute)}
 </style>
@@ -339,7 +339,7 @@ const lab = s => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 const COLS = [
  {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'gp', l:'GP'}, {k:'m', l:'Min'},
  {k:'r', l:'Rating (1,200 min)'}, {k:'lo', l:'90% range'}, {k:'ag', l:'Actual GAR'},
- {k:'ev', l:'5v5'}, {k:'pp', l:'PP'}, {k:'pk', l:'PK'}, {k:'fin', l:'Shooting'}, {k:'pl', l:'Playmaking'}, {k:'pen', l:'Penalties'}
+ {k:'evo', l:'5v5 O'}, {k:'evd', l:'5v5 D'}, {k:'pp', l:'PP'}, {k:'pk', l:'PK'}, {k:'fin', l:'Shooting'}, {k:'pl', l:'Playmaking'}, {k:'pen', l:'Penalties'}
 ];
 let R = null, rows = [], sortK = 'r', sortDir = -1, pos = '', loading = null;
 function views(seasons) {
@@ -379,7 +379,7 @@ function build() {
   i: a.i, n: a.n, p: a.p, gp: a.gp, m: Math.round(a.m),
   t: [...a.tm.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]).join(', '),
   r: a.now.b, lo: a.now.b - 1.645 * a.now.rsd, hi: a.now.b + 1.645 * a.now.rsd, ag: a.ag,
-  ev: a.now.r5, pp: a.now.rpp, pk: a.now.rpk, fin: a.now.rf, pl: a.now.rpl || 0, pen: a.now.rpn
+  evo: a.now.r5o, evd: a.now.r5d, pp: a.now.rpp, pk: a.now.rpk, fin: a.now.rf, pl: a.now.rpl || 0, pen: a.now.rpn
  }));
  render();
 }
@@ -388,14 +388,14 @@ function render() {
  const view = rows.filter(r => (!qual || r.gp >= 20) && (!q || r.n.toLowerCase().includes(q)));
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  const cl = v => v >= 0 ? 'g' : 'b';
- $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}">${sg(r.ag)}</td><td>${sg(r.ev)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pl)}</td><td>${sg(r.pen)}</td></tr>`).join('')
-  || '<tr><td></td><td colspan="14">No skaters match.</td></tr>';
+ $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}">${sg(r.ag)}</td><td>${sg(r.evo)}</td><td>${sg(r.evd)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pl)}</td><td>${sg(r.pen)}</td></tr>`).join('')
+  || '<tr><td></td><td colspan="15">No skaters match.</td></tr>';
  $('gcount').textContent = `${view.length.toLocaleString('en-US')} skaters`;
 }
 async function ensure() {
  if (R) return;
  if (!loading) loading = fetch('data_gar.json', {cache: 'no-store'}).then(r => r.json());
- try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="14">The GAR data did not load.</td></tr>'; return; }
+ try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="15">The GAR data did not load.</td></tr>'; return; }
  const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
  VIEWS = views(seasons);
  $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
