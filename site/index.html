@@ -6,12 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.goatcounter.com; connect-src 'self' https://*.goatcounter.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transition RAPM skaters</title>
-<meta name="claude:search" content="A spreadsheet-style table, with a one-paragraph plain-English explainer of how the model works, of every NHL skater's 5-on-5 transition RAPM rating, by three-season window or single season: net expected goals per 60 plus exit and entry offense and defense percentiles shown as small green and orange bars. Filter by team, position or name, sort any column, and click a player to open a shareable 1600 by 900 player card for X. Clean white grid like a stats sheet.">
+<meta name="claude:search" content="A spreadsheet-style table, with a one-paragraph plain-English explainer of how the model works, of every NHL skater's 5-on-5 transition RAPM rating, by three-season window or single season: net expected goals per 60 plus exit and entry offense and defense percentiles shown as small green and purple bars. Filter by team, position or name, sort any column, and click a player to open a shareable 1600 by 900 player card for X. Clean white grid like a stats sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F6F7F9,#1D2126);--line:light-dark(#E3E6EA,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--sel:light-dark(#EAF6F4,#1C3330);--good:light-dark(#1E9E8F,#3FBFB0);--bad:light-dark(#E07B39,#F0904F)}
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F6F7F9,#1D2126);--line:light-dark(#E3E6EA,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--sel:light-dark(#EFF4EC,#263021);--good:light-dark(#5B8A45,#8DBB75);--bad:light-dark(#8A5A9E,#B98ACB)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -79,7 +79,7 @@ tbody tr:hover td{background:var(--alt)}
 tbody tr.sel td{background:var(--sel)}
 td.nm{font-weight:600}
 td.off{color:var(--mute)}
-.g{color:var(--good)}.b{color:var(--bad)}
+.g{color:light-dark(#4F7B3C,#8DBB75)}.b{color:var(--bad)}
 .pc{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
 .pc i{display:block;width:52px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
 .pc i b{position:absolute;inset:0 auto 0 0;border-radius:3px}
@@ -179,7 +179,7 @@ dialog::backdrop{background:rgba(20,24,28,.45)}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const GOOD = '#1E9E8F', BAD = '#E07B39';
+const GOOD = '#5B8A45', BAD = '#8A5A9E';
 const POSN = {C:'Center', L:'Left wing', R:'Right wing', D:'Defenseman', F:'Forward'};
 const ord = n => { const v = Math.round(n), s = ['th','st','nd','rd'], m = v % 100; return v + (s[(m - 20) % 10] || s[m] || s[0]); };
 const sg = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
