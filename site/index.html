@@ -216,18 +216,25 @@ function render() {
 
 /* ---------- card (light) ---------- */
 const cv = $('card'), cx = cv.getContext('2d');
+// each team's primary color; where that is black, the color it is known for (Kings stay black)
+const TEAM = {ANA: '#F47A38', BOS: '#FFB81C', BUF: '#003087', CGY: '#D2001C', CAR: '#CE1126', CHI: '#CF0A2C', COL: '#6F263D', CBJ: '#002654', DAL: '#006847', DET: '#CE1126', EDM: '#00205B', FLA: '#C8102E', LAK: '#111111', MIN: '#154734', MTL: '#AF1E2D', NSH: '#FFB81C', NJD: '#CE1126', NYI: '#00539B', NYR: '#0038A8', OTT: '#DA1A32', PHI: '#F74902', PIT: '#FCB514', SJS: '#006D75', SEA: '#001628', STL: '#002F87', TBL: '#002868', TOR: '#00205B', UTA: '#6CACE4', VAN: '#00205B', VGK: '#B4975A', WSH: '#C8102E', WPG: '#041E42', ARI: '#8C2633'};
+const onTeam = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b > 150 ? '#16191D' : '#FFFFFF'; };
 const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', PANEL = '#F6F7F9';
 function fit(txt, max, size, weight) { let s = size; cx.font = `${weight} ${s}px Inter`; while (cx.measureText(txt).width > max && s > 24) { s -= 2; cx.font = `${weight} ${s}px Inter`; } }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
 function draw(r) {
  const W = 1600, H = 900;
  cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
+ const tc = TEAM[(r.t || '').split(', ').pop()] || MUTE;      // traded in the season: his latest team
+ cx.fillStyle = tc; cx.fillRect(0, 0, W, 18);
  cx.textBaseline = 'alphabetic'; cx.textAlign = 'left';
  const VV = VIEWS[V]; cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText(VV.head, 72, 96);
  fit(r.n, 1080, 92, 800); cx.fillStyle = INK; cx.fillText(r.n, 68, 196);
  const team = r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown');
- cx.fillStyle = MUTE; cx.font = '500 30px Inter'; cx.fillText(`${team}  ·  ${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`, 72, 250);
- if (r.m < 250) { cx.fillStyle = BAD; cx.font = '600 22px Inter'; cx.textAlign = 'right'; cx.fillText('Pulled toward average because of limited ice time', W - 72, 250); cx.textAlign = 'left'; }
+ cx.font = '700 28px Inter'; const tw = cx.measureText(team).width + 32;
+ rr(72, 224, tw, 44, 8); cx.fillStyle = tc; cx.fill(); cx.fillStyle = onTeam(tc); cx.fillText(team, 88, 256);
+ cx.fillStyle = MUTE; cx.font = '500 30px Inter'; cx.fillText(`${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`, 72 + tw + 20, 256);
+ if (r.m < 250) { cx.fillStyle = BAD; cx.font = '600 22px Inter'; cx.textAlign = 'right'; cx.fillText('Pulled toward average because of limited ice time', W - 72, 256); cx.textAlign = 'left'; }
  // net impact panel
  const col = r.x >= 0 ? GOOD : BAD;
  rr(72, 300, 620, 460, 16); cx.fillStyle = PANEL; cx.fill();
