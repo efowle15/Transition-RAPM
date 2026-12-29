@@ -113,7 +113,7 @@ td.off{color:var(--mute)}
 <div id="pgG" hidden>
 <header class="wrap">
  <h1>Ratings and GAR for every NHL skater</h1>
- <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. GAR (goals above replacement) adds up what he has done this season, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. Click a player for a shareable card. <a href="gar-methodology.html">Read how it works</a>.</p>
+ <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. GAR (goals above replacement) adds up what he has done this season, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. Click a player for shareable cards of both. <a href="gar-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
@@ -129,15 +129,16 @@ td.off{color:var(--mute)}
  <div class="sheet">
   <table class="gt">
    <thead><tr id="ghd"></tr></thead>
-   <tbody id="gtb"><tr><td></td><td colspan="16">Loading…</td></tr></tbody>
+   <tbody id="gtb"><tr><td></td><td colspan="17">Loading…</td></tr></tbody>
   </table>
  </div>
  <div class="note">
   <ul>
-   <li><strong>Current rating</strong> is goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at even strength, 100 on the power play and 100 on the penalty kill. An average player is 0. It combines this season's results with what the model expected from him beforehand. Click a player to see its parts.</li>
+   <li><strong>Current rating</strong> is goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at even strength, 100 on the power play and 100 on the penalty kill. An average player is 0. It combines this season's results with what the model expected from him beforehand. Click a player to see its parts, then use the arrow to see his GAR for the season.</li>
    <li>The model is 90% confident that a player's true rating is within the <strong>90% range</strong>.</li>
    <li><strong>GAR</strong> is how many goals above replacement he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</li>
-   <li><strong>ES O, ES D, PP, PK, Shooting, Penalties, Other and Repl.</strong> are the parts of GAR, and they add up to it. All but the last are goals compared with an average player at his position. ES is even strength: 5v5, 4v4 and 3v3. ES O is what he adds to his team's scoring chances and ES D is what he takes away from the opponent's, so a plus is good in both.</li>
+   <li><strong>ES O, ES D, PP, PK, Shooting, Playmaking, Penalties, Other and Repl.</strong> are the parts of GAR, and they add up to it. All but the last are goals compared with an average player at his position. ES is even strength: 5v5, 4v4 and 3v3. ES O is what he adds to his team's scoring chances and ES D is what he takes away from the opponent's, so a plus is good in both.</li>
+   <li><strong>Playmaking</strong> is how much a forward's passing helps his teammates finish their chances, based on his primary assists. That credit comes out of the shooters' numbers, so no goal is counted twice. Defensemen get 0.</li>
    <li><strong>Other</strong> covers play with a goalie pulled and shorthanded offense.</li>
    <li><strong>Repl.</strong> is how much better an average player would have been than a replacement-level one in the same minutes. Replacement level is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
    <li>If you pick a past season, the rating is from the end of that season. If you pick several seasons, the rating comes from a player's most recent one, and GAR and its parts are totals.</li>
@@ -155,6 +156,19 @@ dialog::backdrop{background:rgba(20,24,28,.45)}
 .dh strong{font-size:16px}
 .db{padding:16px}
 #card{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;aspect-ratio:16/9}
+#dpos{color:var(--mute);font-size:14px;margin-inline-start:6px}
+.arr{display:none;font:600 13px/1.25 Inter,sans-serif;color:var(--ink);background:var(--alt);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.arr:hover{background:var(--sel)}
+.arr b{font-size:34px;font-weight:500;line-height:1}
+#deck.many{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+#deck.many .arr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px}
+dialog:has(#deck.many){width:min(1124px,calc(100vw - 24px))}
+@media (max-width:720px){
+ #deck.many{grid-template-columns:1fr 1fr}
+ #deck.many #card{grid-column:1/-1;grid-row:1}
+ #deck.many .arr{flex-direction:row;min-height:44px}
+ #deck.many #next{flex-direction:row-reverse}
+}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .btn{font:600 14px Inter,sans-serif;border-radius:6px;padding:0 14px;min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -164,9 +178,13 @@ dialog::backdrop{background:rgba(20,24,28,.45)}
 #png p{color:var(--mute);font-size:13.5px;margin:6px 0 0}
 </style>
 <dialog id="dlg" aria-labelledby="dname">
- <div class="dh"><strong id="dname">Player card</strong><button class="btn" id="close">Close</button></div>
+ <div class="dh"><div><strong id="dname">Player card</strong> <span id="dpos"></span></div><button class="btn" id="close">Close</button></div>
  <div class="db">
-  <canvas id="card" width="1600" height="900" aria-label="Player card, 1600 by 900"></canvas>
+  <div id="deck">
+   <button class="arr" id="prev"><b aria-hidden="true">‹</b><span></span></button>
+   <canvas id="card" width="1600" height="900" aria-label="Player card, 1600 by 900"></canvas>
+   <button class="arr" id="next"><b aria-hidden="true">›</b><span></span></button>
+  </div>
   <div class="acts">
    <button class="btn pri" id="copy">Copy image</button>
    <button class="btn" id="save">Show as PNG to save</button>
@@ -199,15 +217,26 @@ const VIEWS = {
 };
 const cache = {};
 // one dialog and canvas serve both pages: whichever page opened the card sets how it is drawn and the link to go back to
-let paint = null, backTo = '';
+let paint = null, backTo = '', cards = [], at = 0;
 const redraw = () => { if (paint && $('dlg').open) paint(); };
 const fonts = Promise.all([900, 800, 700, 600, 500, 400].map(w => document.fonts.load(`${w} 30px Figtree`).catch(() => null)));
-function openCard(name, fn, link, back) {
- paint = fn; backTo = back; fn();
- $('dname').textContent = name; $('png').style.display = 'none'; $('msg').textContent = '';
+// list: a player's cards in order, each {label, draw, link}; the arrows go from one to the next
+function openCard(name, list, back, i = 0) {
+ cards = list; backTo = back; $('dname').textContent = name;
  document.querySelectorAll('tbody tr.sel').forEach(e => e.classList.remove('sel'));
- try { history.replaceState(null, '', link); } catch (e) {}
+ $('deck').classList.toggle('many', list.length > 1); flip(i);
  if (!$('dlg').open) $('dlg').showModal();
+}
+function flip(i) {
+ if (!cards[i]) return;
+ at = i; paint = cards[i].draw; paint();
+ $('png').style.display = 'none'; $('msg').textContent = ''; $('dpos').textContent = cards.length > 1 ? `${cards[i].label} (${i + 1} of ${cards.length})` : '';
+ const had = document.activeElement;
+ for (const [id, c] of [['prev', cards[i - 1]], ['next', cards[i + 1]]]) {
+  const b = $(id); b.style.visibility = c ? 'visible' : 'hidden'; b.lastElementChild.textContent = c ? c.label.replace('-', '\u2011') : ''; b.setAttribute('aria-label', c ? `Show ${c.label}` : '');
+ }
+ if (had === $('prev') && !cards[i - 1]) $('next').focus(); else if (had === $('next') && !cards[i + 1]) $('prev').focus();      // so the keyboard keeps its place
+ try { history.replaceState(null, '', cards[i].link); } catch (e) {}
 }
 let THRU = 'Dec. 13, 2026';
 fetch('gar_meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { $('gthru').textContent = m.through_label; redraw(); } }).catch(() => {});
@@ -266,8 +295,8 @@ function frame({name, tm, info, head, warn, big, unit, pct, stats, right, note, 
 const quant = (a, p) => { const x = p * (a.length - 1), i = Math.floor(x); return a[i] + (a[Math.min(i + 1, a.length - 1)] - a[i]) * (x - i); };
 // One dot per season joined by a line, over the league that season (darker gray where more players are).
 // pts: {y first year, v value, p percentile, few, me, fill}; league(y): that season's values in order, or null; range: [low, high] for the highlighted season
-function career({title, few, pts, league, range, step, fmt, tc}) {
- text(title, 74, 508, '700 22px'); text(`Gray: the league. Labels: percentile.${pts.some(c => c.few) ? ` Gray dot: under ${few}.` : ''}`, 74, 533, '500 17px', MUTE);
+function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', extra = ''}) {
+ text(title, 74, 508, '700 22px'); text(`Gray: the league. Labels: percentile.${pts.some(c => c.few) ? ` Gray dot: under ${few}.` : ''}${extra}`, 74, 533, '500 17px', MUTE);
  const n = pts.length, y0 = pts[0].y, yn = pts[n - 1].y, gap = yn > y0 ? Math.min(120, 482 / (yn - y0)) : 0, X = y => 124 + (y - y0) * gap, top = 552, bot = 790;
  const bg = []; for (let y = y0; y <= yn; y++) { const a = league(y); if (a && a.length > 20) bg.push([X(y), a]); }
  const all = [...pts.map(c => c.v), ...(range || []), ...bg.flatMap(([, a]) => [quant(a, .02), quant(a, .98)])], pad = step * .12, mx = Math.max(...all) + pad, mn = Math.min(...all) - pad, Y = v => bot - (v - mn) / (mx - mn) * (bot - top);
@@ -276,7 +305,7 @@ function career({title, few, pts, league, range, step, fmt, tc}) {
   cx.fillStyle = 'rgba(124,135,148,.045)';
   for (let i = 1; i <= 16; i++) { cx.beginPath(); for (const [x, a] of ends) cx.lineTo(x, Y(quant(a, 1 - i * .029))); for (const [x, a] of [...ends].reverse()) cx.lineTo(x, Y(quant(a, i * .029))); cx.closePath(); cx.fill(); }
  }
- line(100, Y(0), X(yn) + 24, Y(0), tc, 3); text('avg.', 90, Y(0) + 6, '600 16px', INK, 'right');
+ line(100, Y(0), X(yn) + 24, Y(0), tc, 3); text(zero, 90, Y(0) + 6, '600 16px', INK, 'right');
  const every = (mx - mn) / step > 8 ? 2 * step : step;
  for (let k = Math.ceil(mn / every); k * every <= mx; k++) { const y = Y(k * every); if (k && y > top + 6 && y < bot - 2 && Math.abs(y - Y(0)) > 17) text(fmt(k * every), 90, y + 6, '500 16px', MUTE, 'right'); }
  const me = pts.findIndex(c => c.me);
@@ -296,9 +325,9 @@ function career({title, few, pts, league, range, step, fmt, tc}) {
 // White at 0, full plum or green for the most extreme tenth of players
 const mix = (v, full) => { const t = Math.min(1, Math.abs(v) / full), c = v < 0 ? BAD : GOOD; return `rgb(${[1, 3, 5].map(i => Math.round(255 + (parseInt(c.slice(i, i + 2), 16) - 255) * t)).join()})`; };
 // Beeswarm of the comparison group: [position, offset] for each player, in pool order. Each dot sits as close to the middle as it fits, or stacks to one side,
-// and dots shrink until the swarm fits in cap. Positions are standard deviations from average, cut at 3. Laid out once per group.
+// and dots shrink until the swarm fits in cap, down to min. Positions are standard deviations from average, cut at 3. Laid out once per group.
 const packs = {};
-function pack(key, vals, scale, dia, one, cap) {
+function pack(key, vals, scale, dia, one, cap, min = 2.4) {
  if (packs[key]) return packs[key];
  const sd = Math.sqrt(vals.reduce((t, v) => t + v * v, 0) / vals.length) || 1e-9, at = v => Math.max(-3, Math.min(3, v / sd)) * scale;
  const ab = vals.map(Math.abs).sort((a, b) => a - b), full = ab[Math.floor(.9 * (ab.length - 1))] || 1e-9;
@@ -311,7 +340,11 @@ function pack(key, vals, scale, dia, one, cap) {
    const o = c.find(o => (!one || o >= 0) && near.every(p => (p[0] - u) ** 2 + (p[1] - o) ** 2 >= dia * dia - .01));
    pts.push([u, o]); far = Math.max(far, Math.abs(o));
   }
-  if (far <= cap || dia < 2.4) return packs[key] = {pts, dia, at, full};
+  if (far <= cap || dia < min) {
+   // still too wide at the smallest dot, as where many players are at 0: the ones past the edge overlap the others instead
+   if (min > 2.4) pts.forEach((p, j) => { if (Math.abs(p[1]) > cap) p[1] = cap * (2 * (j * .618034 % 1) - 1); });
+   return packs[key] = {pts, dia, at, full};
+  }
  }
 }
 function speck(x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = DOT; cx.fill(); }
@@ -350,7 +383,7 @@ function draw(r) {
  if (pts.length) career({title: 'Net impact, one season at a time', few: '250 min', pts, league: y => ranked[String(y).slice(2) + String(y + 1).slice(2) + r.g], step: .05, fmt: sg, tc});
 }
 function pick(r) {
- sel = r; openCard(r.n, () => draw(r), `#${V}-p${r.i}`, '');
+ sel = r; openCard(r.n, [{draw: () => draw(r), link: `#${V}-p${r.i}`}], '');
  const tr = document.querySelector(`#tb tr[data-i="${r.i}"]`); if (tr) tr.classList.add('sel');
 }
 function closeDlg() { $('dlg').close(); }
@@ -361,6 +394,12 @@ $('tb').addEventListener('click', e => { const tr = e.target.closest('tr'); if (
 ['q', 'team', 'qual'].forEach(id => $(id).addEventListener('input', render));
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
 $('close').addEventListener('click', closeDlg);
+$('prev').addEventListener('click', () => flip(at - 1));
+$('next').addEventListener('click', () => flip(at + 1));
+addEventListener('keydown', e => { if ($('dlg').open && !e.altKey && !e.ctrlKey && !e.metaKey) { if (e.key === 'ArrowRight') flip(at + 1); else if (e.key === 'ArrowLeft') flip(at - 1); } });
+let touch = null;
+cv.addEventListener('touchstart', e => { touch = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
+cv.addEventListener('touchend', e => { if (!touch) return; const x = e.changedTouches[0].clientX - touch[0], y = e.changedTouches[0].clientY - touch[1]; touch = null; if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) flip(at + (x < 0 ? 1 : -1)); });
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
 $('dlg').addEventListener('close', () => { try { history.replaceState(null, '', backTo || location.pathname + location.search); } catch (e) {} });
 $('copy').addEventListener('click', () => {
@@ -412,8 +451,9 @@ window.cardKit = {cx, INK, MUTE, POSN, ord, text, frame, line, dot, speck, pack,
 .seg2 button[aria-pressed=true]{background:var(--alt);color:var(--ink);font-weight:600}
 #gview{flex:0 1 250px;font-weight:600}
 #gcount{margin-inline-start:auto;color:var(--mute);font-size:14px}
-table.gt{min-width:1130px}
-table.gt th,table.gt td{padding-inline:5px}
+table.gt{min-width:1130px;font-size:13.5px}
+table.gt th,table.gt td{padding-inline:3.7px}
+table.gt td:first-child{width:36px}
 td.rng{color:var(--mute)}
 </style>
 <script>
@@ -425,9 +465,9 @@ const lab = s => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 const COLS = [
  {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'gp', l:'GP'}, {k:'m', l:'Min'},
  {k:'r', l:'Current rating'}, {k:'lo', l:'90% range'}, {k:'ag', l:'GAR'},
- {k:'aeo', l:'ES O'}, {k:'aed', l:'ES D'}, {k:'app', l:'PP'}, {k:'apk', l:'PK'}, {k:'af', l:'Shooting'}, {k:'apn', l:'Penalties'}, {k:'aot', l:'Other'}, {k:'arp', l:'Repl.'}
+ {k:'aeo', l:'ES O'}, {k:'aed', l:'ES D'}, {k:'app', l:'PP'}, {k:'apk', l:'PK'}, {k:'af', l:'Shooting'}, {k:'apl', l:'Playmaking'}, {k:'apn', l:'Penalties'}, {k:'aot', l:'Other'}, {k:'arp', l:'Repl.'}
 ];
-const GP = ['aeo', 'aed', 'app', 'apk', 'af', 'apn', 'aot', 'arp'];       // the parts of GAR; they add up to ag
+const GP = ['aeo', 'aed', 'app', 'apk', 'af', 'apl', 'apn', 'aot', 'arp'];       // the parts of GAR; they add up to ag
 let R = null, rows = [], sortK = 'r', sortDir = -1, pos = '', loading = null;
 function views(seasons) {
  const v = [];
@@ -484,71 +524,96 @@ function render() {
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  const cl = v => v >= 0 ? 'g' : 'b';
  $('gtb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}"><strong>${sg(r.ag)}</strong></td>${GP.map(k => `<td>${sg(r[k])}</td>`).join('')}</tr>`).join('')
-  || '<tr><td></td><td colspan="16">No skaters match.</td></tr>';
+  || '<tr><td></td><td colspan="17">No skaters match.</td></tr>';
  $('gcount').textContent = `${view.length.toLocaleString('en-US')} skaters`;
 }
 
 /* ---------- card ---------- */
 const K = window.cardKit, cx = K.cx;
 const PARTS = [['r5o', 'ES offense'], ['r5d', 'ES defense'], ['rpp', 'Power play'], ['rpk', 'Penalty kill'], ['rf', 'Shooting'], ['rpl', 'Playmaking'], ['rpn', 'Penalties']];
-const LINK = /^#gar-([a-z0-9]+)-p(\d+)$/;
-// the players a rating is compared with: his position that season, 20+ GP. In the first weeks of a season, before anyone has 20, everyone counts
+const SPARTS = [['aeo', 'ES offense'], ['aed', 'ES defense'], ['app', 'Power play'], ['apk', 'Penalty kill'], ['af', 'Shooting'], ['apl', 'Playmaking'], ['apn', 'Penalties'], ['aot', 'Other']];
+const LINK = /^#gar-([a-z0-9]+)-p(\d+)(-season)?$/;
+// the players he is compared with: his position that season, 20+ GP. In the first weeks of a season, before anyone has 20, everyone counts
 const pools = {};
 function group(s, g) {
  if (pools[s + g]) return pools[s + g];
- const all = R.filter(r => r.s === s && r.g === g), reg = all.filter(r => r.gp >= 20), early = reg.length < 50, pool = early ? all : reg;
- const ab = pool.map(r => Math.abs(r.b)).sort((a, b) => a - b);
- return pools[s + g] = {pool, early, order: pool.map(r => r.b).sort((a, b) => a - b), full: ab[Math.floor(.9 * (ab.length - 1))] || 1e-9};
+ const all = R.filter(r => r.s === s && r.g === g), reg = all.filter(r => r.gp >= 20), early = reg.length < 50, pool = early ? all : reg, by = {};
+ for (const k of ['b', 'ag']) { const ab = pool.map(r => Math.abs(r[k])).sort((a, b) => a - b); by[k] = {order: pool.map(r => r[k]).sort((a, b) => a - b), full: ab[Math.floor(.9 * (ab.length - 1))] || 1e-9}; }
+ return pools[s + g] = {pool, early, by};
 }
 const pctile = (r, k) => { const {pool} = group(r.s, r.g); let b = 0, e = 0; for (const q of pool) { if (q[k] < r[k]) b++; else if (q[k] === r[k]) e++; } return Math.min(99, Math.max(1, 100 * (b + e / 2) / pool.length)); };
-function draw(v, all) {
- const now = all[all.length - 1], D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0);
- const sum = k => all.reduce((t, r) => t + r[k], 0), gp = sum('gp'), many = v.s.length > 1, text = K.text;
- const {pool, early} = group(now.s, now.g), tl = now.ts.map(t => t[0]), who = D ? 'defensemen' : 'forwards';
- const tm = cur ? tl[tl.length - 1] : tl[0], tc = K.teamColor(tm), nm = names(v), lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;      // teams are in date order this season, by minutes in past ones
- K.frame({name: now.n, tm, info: `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`,
+// what both GAR cards need to know about a player's season
+function facts(now) {
+ const D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0), {pool, early} = group(now.s, now.g), who = D ? 'defensemen' : 'forwards', tl = now.ts.map(t => t[0]);
+ const tm = cur ? tl[tl.length - 1] : tl[0];      // teams are in date order this season, by minutes in past ones
+ return {D, cur, pool, who, tm, tc: K.teamColor(tm), info: (gp, m) => `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(m).toLocaleString('en-US')} min`,
+  dots: `Each gray dot is another ${D ? 'defenseman' : 'forward'}. Higher is better. The team-color line is average.`,
+  foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Compared with ${pool.length} ${who}${early ? '' : ' with 20+ GP'}${cur ? '' : ` in ${lab(now.s)}`}.`, by: 'nhl pbp and shift data | @fowleball15'};
+}
+// one swarm per part, side by side
+function swarms(now, parts, {D, pool, tc}, {x0, gap, dia, cap, size, min}) {
+ const y0 = 446, text = K.text;
+ K.line(700, y0, 1528, y0, tc, 3);
+ parts.forEach(([k, name], i) => {
+  const x = x0 + i * gap, L = K.pack(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), 92, dia, false, cap, min);
+  L.pts.forEach(([u, o], j) => { if (pool[j] !== now) K.speck(x + o, y0 - u, L.dia / 2 - .5); });
+  K.dot(x, y0 - L.at(now[k]), 14, K.mix(now[k], L.full), 3.5, 4);
+  // no percentile for a special-teams part of 0.0: he hardly played there
+  text(['app', 'apk', 'aot'].includes(k) && Math.abs(now[k]) < .05 ? '—' : K.ord(pctile(now, k)), x, 142, `900 ${size + 18}px`, K.INK, 'center'); text(name, x, 768, `700 ${size}px`, K.INK, 'center'); text(`${sg(now[k])} goals`, x, 794, `500 ${size - 2}px`, K.MUTE, 'center');
+ });
+}
+// k at the end of every season, whatever seasons the table shows
+const byYear = (now, k, o) => K.career({few: '20 GP', fmt: x => sg(x, 0), ...o,
+ pts: R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s).map(r => ({y: Math.floor(r.s / 1e4), v: r[k], p: pctile(r, k), few: r.gp < 20, me: r === now, fill: K.mix(r[k], group(r.s, r.g).by[k].full)})),
+ league: y => { const s = y * 1e4 + y + 1; return R.some(r => r.s === s) ? group(s, now.g).by[k].order : null; }});
+function drawRating(v, all) {
+ const now = all[all.length - 1], f = facts(now), {D, cur, tm, tc, who} = f, sum = k => all.reduce((t, r) => t + r[k], 0), many = v.s.length > 1, nm = names(v), lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
+ K.frame({name: now.n, tm, info: f.info(sum('gp'), sum('m')),
   warn: now.gp < 20 && `Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`,
   big: sg(now.b), unit: `${nm.r}, goals vs. average per 1,200 min`, pct: `${K.ord(pctile(now, 'b'))} percentile among ${who}`,
   stats: [[`${sg(lo)} to ${sg(hi)}`, '90% range (black line)'], [sg(sum('ag')), nm.ag]],
   right: [cur ? 'Parts of his current rating' : `Parts of his ${lab(now.s)} rating`, `They add up to ${sg(now.b)}. Not season GAR.`],
-  note: `Each gray dot is another ${D ? 'defenseman' : 'forward'}. Higher is better. The team-color line is average. The rating is vs. average and counts past seasons. GAR is ${v.id === 'all' ? `his total since ${lab(v.s[0])}` : many ? `his total for ${v.s.length} seasons` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
-  foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Compared with ${pool.length} ${who}${early ? '' : ' with 20+ GP'}${cur ? '' : ` in ${lab(now.s)}`}. 1,200 min = 1,000 even strength (ES), 100 PP, 100 PK.`, by: 'nhl pbp and shift data | @fowleball15'});
- // parts of the rating; playmaking is rated for forwards only
- const F = PARTS.filter(p => !(D && p[0] === 'rpl')), y0 = 446;
- K.line(700, y0, 1528, y0, tc, 3);
- F.forEach(([k, name], i) => {
-  const x = D ? 770 + i * 143 : 752 + i * 122, L = K.pack(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), 92, D ? 8.6 : 7, false, D ? 64 : 55);
-  L.pts.forEach(([u, o], j) => { if (pool[j] !== now) K.speck(x + o, y0 - u, L.dia / 2 - .5); });
-  K.dot(x, y0 - L.at(now[k]), 14, K.mix(now[k], L.full), 3.5, 4);
-  text(K.ord(pctile(now, k)), x, 142, '900 38px', K.INK, 'center'); text(name, x, 768, '700 20px', K.INK, 'center'); text(`${sg(now[k])} goals`, x, 794, '500 18px', K.MUTE, 'center');
- });
- // career: his rating at the end of every season, whatever seasons the table shows
- K.career({title: 'Career: rating by season', few: '20 GP', step: 5, fmt: x => sg(x, 0), tc, range: [lo, hi],
-  pts: R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s).map(r => ({y: Math.floor(r.s / 1e4), v: r.b, p: pctile(r, 'b'), few: r.gp < 20, me: r === now, fill: K.mix(r.b, group(r.s, r.g).full)})),
-  league: y => { const s = y * 1e4 + y + 1; return R.some(r => r.s === s) ? group(s, now.g).order : null; }});
+  note: `${f.dots} The rating is vs. average and counts past seasons. GAR is ${v.id === 'all' ? `his total since ${lab(v.s[0])}` : many ? `his total for ${v.s.length} seasons` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
+  foot: `${f.foot} 1,200 min = 1,000 even strength (ES), 100 PP, 100 PK.`, by: f.by});
+ // playmaking is rated for forwards only
+ swarms(now, PARTS.filter(p => !(D && p[0] === 'rpl')), f, D ? {x0: 770, gap: 143, dia: 8.6, cap: 64, size: 20} : {x0: 752, gap: 122, dia: 7, cap: 55, size: 20});
+ byYear(now, 'b', {title: 'Career: rating by season', step: 5, tc, range: [lo, hi]});
+}
+// GAR for one season: the latest one he played among those the table shows
+function drawSeason(now) {
+ const f = facts(now), {D, cur, tm, tc, who} = f, yr = lab(now.s);
+ K.frame({name: now.n, tm, info: f.info(now.gp, now.m), warn: now.gp < 20 && `Only ${now.gp} GP in ${yr}`,
+  big: sg(now.ag), unit: `${yr} GAR, goals vs. an AHL call-up`, pct: `${K.ord(pctile(now, 'ag'))} percentile among ${who}`,
+  stats: [[sg(now.ag - now.arp), 'Goals vs. average'], [sg(now.arp), 'Average vs. a call-up']],
+  right: [`Parts of his ${yr} GAR`, `They add up to ${sg(now.ag - now.arp)} vs. average.`],
+  note: `${f.dots} GAR counts only what happened in ${yr}, so it includes luck and grows with ice time.`,
+  foot: `${f.foot} ES is even strength. Other: goalie pulled, shorthanded offense.`, by: f.by});
+ swarms(now, SPARTS.filter(p => !(D && p[0] === 'apl')), f, D ? {x0: 760, gap: 118, dia: 8, cap: 53, size: 19, min: 4.6} : {x0: 750, gap: 104, dia: 6.4, cap: 46, size: 17, min: 4.6});
+ byYear(now, 'ag', {title: 'Career: GAR by season', step: 5, tc, zero: '0', extra: ' 0 is a call-up.'});
 }
 // the card always covers all of a player's teams, even when the table is filtered to one
-function pick(id) {
+function pick(id, season) {
  const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0], want = new Set(v.s);
  const all = R.filter(r => r.i === id && want.has(r.s)).sort((a, b) => a.s - b.s);
  if (!all.length) return;
- K.openCard(all[all.length - 1].n, () => draw(v, all), `#gar-${v.id}-p${id}`, '#gar');
+ const now = all[all.length - 1], link = `#gar-${v.id}-p${id}`;
+ K.openCard(now.n, [{label: names(v).r, draw: () => drawRating(v, all), link}, {label: `${lab(now.s)} GAR`, draw: () => drawSeason(now), link: `${link}-season`}], '#gar', season ? 1 : 0);
  const tr = document.querySelector(`#gtb tr[data-i="${id}"]`); if (tr) tr.classList.add('sel');
 }
 async function fromLink(m) {
  page('gar'); await Promise.all([ensure(), K.fonts]);
  if (!R) return;
  if (VIEWS.some(v => v.id === m[1])) { $('gview').value = m[1]; build(); }
- pick(+m[2]);
+ pick(+m[2], m[3]);
 }
 $('gtb').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) pick(+tr.dataset.i); });
 
 async function ensure() {
  if (R) return;
  if (!loading) loading = fetch('data_gar.json', {cache: 'no-store'}).then(r => r.json());
- let got; try { got = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="16">The GAR data did not load.</td></tr>'; return; }
+ let got; try { got = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="17">The GAR data did not load.</td></tr>'; return; }
  if (R) return;
- R = got;
+ R = got; for (const r of R) r.apl = r.apl || 0;       // data from before playmaking was a part of GAR
  const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
  VIEWS = views(seasons);
  $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
