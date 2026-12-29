@@ -9,7 +9,7 @@
 <meta name="claude:search" content="A spreadsheet-style table, with a one-paragraph plain-English explainer of how the model works, of every NHL skater's 5-on-5 transition RAPM rating, by three-season window or single season: net expected goals per 60 plus exit and entry offense and defense percentiles shown as small green and purple bars. Filter by team, position or name, sort any column, and click a player to open a shareable 1600 by 900 player card for X. Clean white grid like a stats sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F6F7F9,#1D2126);--line:light-dark(#E3E6EA,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--sel:light-dark(#EFF4EC,#263021);--good:light-dark(#5B8A45,#8DBB75);--bad:light-dark(#8A5A9E,#B98ACB)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -201,7 +201,7 @@ const cache = {};
 // one dialog and canvas serve both pages: whichever page opened the card sets how it is drawn and the link to go back to
 let paint = null, backTo = '';
 const redraw = () => { if (paint && $('dlg').open) paint(); };
-const fonts = Promise.all(['800 90px', '700 30px', '600 26px', '500 22px', '400 20px'].map(f => document.fonts.load(`${f} Inter`).catch(() => null)));
+const fonts = Promise.all([900, 800, 700, 600, 500, 400].map(w => document.fonts.load(`${w} 30px Figtree`).catch(() => null)));
 function openCard(name, fn, link, back) {
  paint = fn; backTo = back; fn();
  $('dname').textContent = name; $('png').style.display = 'none'; $('msg').textContent = '';
@@ -237,92 +237,117 @@ function logo(t) {
  if (!logos[t]) { const im = logos[t] = new Image(); im.onload = redraw; im.src = `logos/${t}.svg`; }
  return logos[t].complete && logos[t].naturalWidth ? logos[t] : null;
 }
-const onTeam = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b > 150 ? '#16191D' : '#FFFFFF'; };
-const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', DOT = 'rgba(22,25,29,.15)';
-const text = (t, x, y, font, color = INK, align = 'left') => { cx.textAlign = align; cx.font = `${font} Inter`; cx.fillStyle = color; cx.fillText(t, x, y); cx.textAlign = 'left'; };
-function fit(txt, max, size, weight) { let z = size; cx.font = `${weight} ${z}px Inter`; while (cx.measureText(txt).width > max && z > 24) { z -= 2; cx.font = `${weight} ${z}px Inter`; } }
-function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
-// everything around the charts: team color, logo, name and footer
-// small leaves more room for charts
-function frame({head, name, tm, team, info, warn, foot, by, small}) {
- const W = 1600, H = 900, tc = TEAM[tm] || MUTE, im = logo(tm);
- cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
- cx.fillStyle = tc; cx.fillRect(0, 0, W, 18);
- const [lw, lh, ly] = small ? [170, 112, 36] : [230, 160, 54];
- if (im) { const k = Math.min(lw / im.naturalWidth, lh / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, W - 72 - w, ly + (lh - h) / 2, w, h); }
- cx.textBaseline = 'alphabetic';
- const Y = small ? 178 : 256, z = small ? 24 : 28, ph = small ? 36 : 44;
- text(head, 72, small ? 66 : 96, small ? '600 23px' : '600 26px', MUTE);
- fit(name, 1080, small ? 60 : 92, 800); cx.fillStyle = INK; cx.fillText(name, small ? 70 : 68, small ? 128 : 196);
- cx.font = `700 ${z}px Inter`; const tw = cx.measureText(team).width + 32;
- rr(72, Y + z * .43 - ph, tw, ph, 8); cx.fillStyle = tc; cx.fill(); text(team, 88, Y, `700 ${z}px`, onTeam(tc));
- text(info, 72 + tw + 20, Y, `500 ${z + 2}px`, MUTE);
- if (warn) text(warn, W - 72, Y, '600 22px', MUTE, 'right');
- cx.fillStyle = LINE; cx.fillRect(72, 806, W - 144, 2);
- text(foot, 72, 846, '400 20px', MUTE); text(by, 72, 880, '600 21px');
+const INK = '#16191D', MUTE = '#646C76', DOT = '#C2C9D1', FEW = '#A9B0B9';
+const text = (t, x, y, font, color = INK, align = 'left') => { cx.textAlign = align; cx.font = `${font} Figtree`; cx.fillStyle = color; cx.fillText(t, x, y); cx.textAlign = 'left'; };
+// with a white edge, so lines and shading don't run through the number
+const halo = (t, x, y, font) => { cx.font = `${font} Figtree`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 6; cx.strokeText(t, x, y); text(t, x, y, font, INK, 'center'); };
+const wide = (t, font) => { cx.font = `${font} Figtree`; return cx.measureText(t).width; };
+function fit(t, x, y, max, size, weight, color) { let z = size; while (wide(t, `${weight} ${z}px`) > max && z > 14) z--; text(t, x, y, `${weight} ${z}px`, color); }
+function line(x1, y1, x2, y2, color, w, dash) { cx.strokeStyle = color; cx.lineWidth = w; cx.lineCap = 'round'; cx.setLineDash(dash || []); cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); cx.setLineDash([]); cx.lineCap = 'butt'; }
+function dot(x, y, r, fill, w = 3.5, ring = 0) {
+ if (ring) { cx.beginPath(); cx.arc(x, y, r + ring, 0, 7); cx.fillStyle = '#FFFFFF'; cx.fill(); }
+ cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = fill; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = w; cx.stroke();
+}
+const teamColor = t => TEAM[t] || MUTE;
+// everything both cards share: name, team, the big number and the two lines at the bottom
+function frame({name, tm, info, head, warn, big, unit, pct, stats, right, note, foot, by}) {
+ const im = logo(tm);
+ cx.textBaseline = 'alphabetic'; cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, 1600, 900);
+ if (head) text(head, 74, 40, '600 19px', MUTE);
+ if (warn) text(warn, head ? 74 + wide(head, '600 19px') + 24 : 74, 40, '600 19px');
+ fit(name, 72, 112, 540, 70, 900); cx.fillStyle = teamColor(tm); cx.fillRect(74, 132, 84, 7);
+ fit(info, 74, 178, 556, 24, 500, MUTE);
+ if (im) { const k = Math.min(120 / im.naturalWidth, 108 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, 630 - w, 196 + (108 - h) / 2, w, h); }
+ text(big, 66, 304, '900 138px'); text(unit, 74, 341, '500 21px', MUTE); text(pct, 74, 385, '800 29px');
+ stats.forEach(([v, l], i) => { text(v, 74 + i * 276, 436, '800 26px'); text(l, 74 + i * 276, 461, '500 19px', MUTE); });
+ text(right[0], 1528, 40, '700 21px', INK, 'right'); text(right[1], 1528, 66, '500 18px', MUTE, 'right');
+ text(note, 72, 850, '600 18px'); text(foot, 72, 876, '400 18px', MUTE); text(by, 1528, 876, '600 18px', INK, 'right');
+}
+const quant = (a, p) => { const x = p * (a.length - 1), i = Math.floor(x); return a[i] + (a[Math.min(i + 1, a.length - 1)] - a[i]) * (x - i); };
+// One dot per season joined by a line, over the league that season (darker gray where more players are).
+// pts: {y first year, v value, p percentile, few, me, fill}; league(y): that season's values in order, or null; range: [low, high] for the highlighted season
+function career({title, few, pts, league, range, step, fmt, tc}) {
+ text(title, 74, 508, '700 22px'); text(`Gray: the league. Labels: percentile.${pts.some(c => c.few) ? ` Gray dot: under ${few}.` : ''}`, 74, 533, '500 17px', MUTE);
+ const n = pts.length, y0 = pts[0].y, yn = pts[n - 1].y, gap = yn > y0 ? Math.min(120, 482 / (yn - y0)) : 0, X = y => 124 + (y - y0) * gap, top = 552, bot = 790;
+ const bg = []; for (let y = y0; y <= yn; y++) { const a = league(y); if (a && a.length > 20) bg.push([X(y), a]); }
+ const all = [...pts.map(c => c.v), ...(range || []), ...bg.flatMap(([, a]) => [quant(a, .02), quant(a, .98)])], pad = step * .12, mx = Math.max(...all) + pad, mn = Math.min(...all) - pad, Y = v => bot - (v - mn) / (mx - mn) * (bot - top);
+ if (bg.length) {
+  const ends = [[bg[0][0] - 24, bg[0][1]], ...bg, [bg[bg.length - 1][0] + 24, bg[bg.length - 1][1]]];
+  cx.fillStyle = 'rgba(124,135,148,.045)';
+  for (let i = 1; i <= 16; i++) { cx.beginPath(); for (const [x, a] of ends) cx.lineTo(x, Y(quant(a, 1 - i * .029))); for (const [x, a] of [...ends].reverse()) cx.lineTo(x, Y(quant(a, i * .029))); cx.closePath(); cx.fill(); }
+ }
+ line(100, Y(0), X(yn) + 24, Y(0), tc, 3); text('avg.', 90, Y(0) + 6, '600 16px', INK, 'right');
+ const every = (mx - mn) / step > 8 ? 2 * step : step;
+ for (let k = Math.ceil(mn / every); k * every <= mx; k++) { const y = Y(k * every); if (k && y > top + 6 && y < bot - 2 && Math.abs(y - Y(0)) > 17) text(fmt(k * every), 90, y + 6, '500 16px', MUTE, 'right'); }
+ const me = pts.findIndex(c => c.me);
+ if (range && me >= 0) line(X(pts[me].y), Y(range[0]), X(pts[me].y), Y(range[1]), INK, 4);
+ for (let i = 1; i < n; i++) line(X(pts[i - 1].y), Y(pts[i - 1].v), X(pts[i].y), Y(pts[i].v), INK, 3.5, pts[i].y - pts[i - 1].y > 1 && [3, 8]);
+ pts.forEach(c => { if (!c.me) dot(X(c.y), Y(c.v), n > 14 ? 6.5 : 8, c.few ? FEW : c.fill, 2.2); });
+ if (me >= 0) dot(X(pts[me].y), Y(pts[me].v), 11, pts[me].few ? FEW : pts[me].fill);
+ // number and season labels: the highlighted, last and first seasons and the extremes come first, then whatever still fits
+ const by = f => pts.reduce((a, c, i) => f(c.v, pts[a].v) ? i : a, 0), rest = pts.map((c, i) => n - 1 - i), first = [me, n - 1, 0].filter(i => i >= 0);
+ const room = (order, d) => { const got = []; for (const i of order) if (got.every(j => i === j || Math.abs(X(pts[i].y) - X(pts[j].y)) >= d) && !got.includes(i)) got.push(i); return got; };
+ for (const i of room([...first, by((a, b) => a < b), by((a, b) => a > b), ...(n <= 10 ? rest : [])], 34)) {
+  const c = pts[i], x = X(c.y), y = Y(c.v), nb = [pts[i - 1], pts[i + 1]].filter(Boolean).map(q => Y(q.v)), dip = nb.some(q => q < y - 6) && !nb.some(q => q > y + 6);
+  halo(Math.round(c.p), x, y > bot - 34 || (!dip && y > top + 50) ? y - (c.me ? 19 : 17) : y + (c.me ? 32 : 28), c.me ? '800 18px' : '600 18px');
+ }
+ for (const i of room([...first, ...rest.filter(i => n <= 10 || (n - 1 - i) % 4 === 0)], 54)) { const c = pts[i]; text(`${String(c.y).slice(2)}-${String(c.y + 1).slice(2)}`, X(c.y), 816, c.me ? '800 16px' : '500 16px', c.me ? INK : MUTE, 'center'); }
 }
 // White at 0, full plum or green for the most extreme tenth of players
 const mix = (v, full) => { const t = Math.min(1, Math.abs(v) / full), c = v < 0 ? BAD : GOOD; return `rgb(${[1, 3, 5].map(i => Math.round(255 + (parseInt(c.slice(i, i + 2), 16) - 255) * t)).join()})`; };
-// Beeswarm of the comparison group: each dot sits as close to the middle as it fits, and dots shrink until the swarm is no taller than its row.
-// 0 is always at the same place, so rows line up. Laid out once per group, since a card is drawn again when its logo loads.
-const swarms = {};
-function layout(key, vals, w, half, ext) {
- if (swarms[key]) return swarms[key];
- const v = [...vals].sort((a, b) => a - b), lo = Math.min(v[0], ext ? ext[0] : -1e-9), hi = Math.max(v[v.length - 1], ext ? ext[1] : 1e-9), zero = w * .45, k = Math.min(zero / -lo, (w - zero) / hi);
- const ab = v.map(Math.abs).sort((a, b) => a - b), full = ab[Math.floor(.9 * (ab.length - 1))] || 1e-9;
- let pts, r = half > 50 ? 5 : 3.6;
- for (;; r *= .94) {
-  const g = r * 2.12; pts = []; let first = 0, top = 0;
-  for (const z of v) {
-   const x = zero + z * k;
-   while (first < pts.length && pts[first][0] <= x - g) first++;
-   const near = pts.slice(first), ys = [0];
-   for (const p of near) { const d = Math.sqrt(g * g - (p[0] - x) ** 2) + 1e-6; ys.push(p[1] + d, p[1] - d); }
-   ys.sort((a, b) => Math.abs(a) - Math.abs(b));
-   const y = ys.find(y => near.every(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 >= g * g - 1e-3));
-   pts.push([x, y]); top = Math.max(top, Math.abs(y));
+// Beeswarm of the comparison group: [position, offset] for each player, in pool order. Each dot sits as close to the middle as it fits, or stacks to one side,
+// and dots shrink until the swarm fits in cap. Positions are standard deviations from average, cut at 3. Laid out once per group.
+const packs = {};
+function pack(key, vals, scale, dia, one, cap) {
+ if (packs[key]) return packs[key];
+ const sd = Math.sqrt(vals.reduce((t, v) => t + v * v, 0) / vals.length) || 1e-9, at = v => Math.max(-3, Math.min(3, v / sd)) * scale;
+ const ab = vals.map(Math.abs).sort((a, b) => a - b), full = ab[Math.floor(.9 * (ab.length - 1))] || 1e-9;
+ for (;; dia *= .95) {
+  const pts = []; let far = 0;
+  for (const v of vals) {
+   const u = at(v), near = pts.filter(p => Math.abs(p[0] - u) < dia), c = [0];
+   for (const p of near) { const h = Math.sqrt(dia * dia - (p[0] - u) ** 2) + .01; c.push(p[1] + h); if (!one) c.push(p[1] - h); }
+   c.sort((a, b) => Math.abs(a) - Math.abs(b));
+   const o = c.find(o => (!one || o >= 0) && near.every(p => (p[0] - u) ** 2 + (p[1] - o) ** 2 >= dia * dia - .01));
+   pts.push([u, o]); far = Math.max(far, Math.abs(o));
   }
-  if (top + r <= half || r < 1) break;
+  if (far <= cap || dia < 2.4) return packs[key] = {pts, dia, at, full};
  }
- return swarms[key] = {pts, r, full, x: z => Math.max(0, Math.min(w, zero + z * k))};
 }
-// the group in light gray, the player in color, and his range as a black bar if he has one
-function swarm(key, vals, v, x0, y, w, half, size, range, ext) {
- const L = layout(key, vals, w, half, ext);
- cx.fillStyle = DOT;
- for (const p of L.pts) { cx.beginPath(); cx.arc(x0 + p[0], y + p[1], L.r, 0, 7); cx.fill(); }
- cx.strokeStyle = MUTE; cx.lineWidth = 1.5; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(x0 + w * .45, y - half - 4); cx.lineTo(x0 + w * .45, y + half + 4); cx.stroke(); cx.setLineDash([]);
- if (range) { cx.strokeStyle = INK; cx.lineWidth = 7; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x0 + L.x(range[0]), y); cx.lineTo(x0 + L.x(range[1]), y); cx.stroke(); cx.lineCap = 'butt'; }
- cx.beginPath(); cx.arc(x0 + L.x(v), y, size, 0, 7); cx.fillStyle = mix(v, L.full); cx.fill(); cx.strokeStyle = INK; cx.lineWidth = size > 12 ? 4 : 3; cx.stroke();
- return L;
+function speck(x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = DOT; cx.fill(); }
+const keep99 = p => Math.min(99, Math.max(1, p));
+// one speedometer: the group stacked around the rim, his needle, and the average marked in the team color
+function dial(L, pool, r, v, x, y, R, tc, pct, name, sub) {
+ const at = (u, d) => [x + d * Math.sin(u / R), y - d * Math.cos(u / R)], u = L.at(v);
+ cx.beginPath(); cx.arc(x, y, R, Math.PI, 2 * Math.PI); cx.strokeStyle = INK; cx.lineWidth = 3; cx.stroke();
+ L.pts.forEach(([a, o], i) => { if (pool[i] !== r) speck(...at(a, R + L.dia / 2 + 3 + o), L.dia / 2 - .4); });
+ line(...at(0, R - 20), ...at(0, R + 6), tc, 5); line(...at(u, R * .55), ...at(u, R), INK, 6); dot(...at(u, R), 16, mix(v, L.full), 3.5, 4);
+ text(ord(keep99(pct)), x, y - 6, '900 50px', INK, 'center'); text(name, x, y + 32, '700 26px', INK, 'center'); text(sub, x, y + 58, '500 20px', MUTE, 'center');
 }
+const SEASONS = Object.keys(VIEWS).filter(v => /^\d{4}$/.test(v)).sort(), ranked = {}, regs = (d, g) => d.filter(q => q.g === g && q.m >= 250);
+let asked = false;
 function draw(r) {
- const VV = VIEWS[V], who = r.g === 'D' ? 'defensemen' : 'forwards', pool = D.filter(q => q.g === r.g && q.m >= 250);
- frame({head: VV.head, name: r.n, tm: (r.t || '').split(', ').pop(),      // traded in the season: his latest team
-  team: r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown'),
-  info: `${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
-  warn: r.m < 250 && 'Pulled toward average because of limited ice time',
-  foot: `${VV.foot.replace('THRU', THRU)} Gray dots are the ${pool.length} ${who} with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, by: 'nhl pbp and EDGE data | @fowleball15'});
- const sw = (k, ...a) => swarm(`${V} ${r.g} ${k}`, pool.map(q => q[k]), r[k], ...a);
- // net impact
- text('Net impact through transition', 72, 340, '600 26px', MUTE);
- const big = sg(r.x); text(big, 66, 470, '800 130px'); cx.font = '800 130px Inter'; const bw = cx.measureText(big).width;
- text('xG/60', 84 + bw, 470, '600 34px', MUTE);
- text(`${ord(r.tp)} percentile among ${who}`, 72, 518, '700 28px');
- sw('x', 72, 610, 540, 58, 17);
- text(sg(r.f, 3), 72, 734, '700 28px'); text("His team's xG, per 60", 72, 764, '500 21px', MUTE);
- text(sg(r.a, 3), 342, 734, '700 28px'); text("Opponents' xG, per 60", 342, 764, '500 21px', MUTE);
- // the four parts
- const F = [['Exit offense', 'His team gets out', 'eo', 'eop'], ['Exit defense', 'Opponents stay pinned in', 'ed', 'edp'], ['Entry offense', 'His team gets in', 'no', 'nop'], ['Entry defense', 'Opponents stay out', 'nd', 'ndp']];
- text('Percentile', 1528, 318, '500 20px', MUTE, 'right');
- F.forEach(([lab, sub, k, pk], i) => {
-  const y = 372 + i * 104;
-  text(lab, 700, y - 2, '700 28px'); text(sub, 700, y + 26, '400 19px', MUTE);
-  sw(k, 966, y, 415, 42, 12);
-  text(ord(r[pk]), 1528, y + 12, '800 36px', INK, 'right');
+ const VV = VIEWS[V], who = r.g === 'D' ? 'defensemen' : 'forwards', pool = regs(D, r.g), tm = (r.t || '').split(', ').pop(), tc = teamColor(tm);      // traded in the season: his latest team
+ frame({name: r.n, tm, head: VV.head, warn: r.m < 250 && 'Pulled toward average because of limited ice time',
+  info: `${r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown')}  ·  ${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
+  big: sg(r.x), unit: 'Net impact through transition, xG per 60', pct: `${ord(keep99(r.tp))} percentile among ${who}`,
+  stats: [[sg(r.f, 3), "His team's xG/60"], [sg(r.a, 3), "Opponents' xG/60"]],
+  right: ['Parts of his net impact', "They don't add up to the net, which also counts time in the zone."],
+  note: `Each gray dot is another ${r.g === 'D' ? 'defenseman' : 'forward'}. The team-color mark is average.`,
+  foot: `${VV.foot.replace('THRU', THRU)} Compared with ${pool.length} ${who} with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, by: 'nhl pbp and EDGE data | @fowleball15'});
+ [['Exit offense', 'his team gets out', 'eo', 'eop'], ['Exit defense', 'opponents pinned in', 'ed', 'edp'], ['Entry offense', 'his team gets in', 'no', 'nop'], ['Entry defense', 'opponents kept out', 'nd', 'ndp']].forEach(([name, sub, k, pk], i) => {
+  const L = pack(`${V} ${r.g} ${k}`, pool.map(q => q[k]), 134 * Math.PI / 6, 7.4, true, 84);
+  dial(L, pool, r, r[k], i % 2 ? 1330 : 896, i > 1 ? 700 : 320, 134, tc, r[pk], name, sub);
  });
- text('Dashed lines mark an average player, and right is better in every row. The parts don\'t', 700, 758, '400 19px', MUTE);
- text('add up to the net, which also counts how long teams stay in the zone.', 700, 783, '400 19px', MUTE);
+ text('worse', 754, 360, '500 17px', MUTE, 'center'); text('better', 1038, 360, '500 17px', MUTE, 'center');
+ // season by season; the other seasons' files load with the first card, which is then drawn again
+ if (!asked) { asked = true; Promise.all(SEASONS.map(v => loadView(v).then(d => { for (const g of 'FD') ranked[v + g] = regs(d, g).map(q => q.x).sort((a, b) => a - b); ranked[v] = d; }).catch(() => {}))).then(redraw); }
+ const last = VV.w ? VV.foot.match(/\d{2}(\d{2})-(\d{2}) ×1/).slice(1).join('') : V;
+ const pts = SEASONS.map(v => [v, (ranked[v] || []).find(q => q.i === r.i)]).filter(([, q]) => q).map(([v, q]) => {
+  const ab = ranked[v + r.g].map(Math.abs).sort((a, b) => a - b);
+  return {y: 2000 + +v.slice(0, 2), v: q.x, p: keep99(q.tp), few: q.m < 250, me: v === last, fill: mix(q.x, ab[Math.floor(.9 * (ab.length - 1))] || 1e-9)};
+ });
+ if (pts.length) career({title: 'Net impact, one season at a time', few: '250 min', pts, league: y => ranked[String(y).slice(2) + String(y + 1).slice(2) + r.g], step: .05, fmt: sg, tc});
 }
 function pick(r) {
  sel = r; openCard(r.n, () => draw(r), `#${V}-p${r.i}`, '');
@@ -371,7 +396,7 @@ $('view').addEventListener('change', () => show($('view').value));
 head();
 fonts
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
-window.cardKit = {cx, INK, MUTE, POSN, ord, text, frame, swarm, mix, fonts, openCard};
+window.cardKit = {cx, INK, MUTE, POSN, ord, text, frame, line, dot, speck, pack, career, teamColor, mix, fonts, openCard};
 }
 </script>
 
@@ -473,54 +498,34 @@ function group(s, g) {
  if (pools[s + g]) return pools[s + g];
  const all = R.filter(r => r.s === s && r.g === g), reg = all.filter(r => r.gp >= 20), early = reg.length < 50, pool = early ? all : reg;
  const ab = pool.map(r => Math.abs(r.b)).sort((a, b) => a - b);
- return pools[s + g] = {all, pool, early, full: ab[Math.floor(.9 * (ab.length - 1))] || 1e-9};
+ return pools[s + g] = {pool, early, order: pool.map(r => r.b).sort((a, b) => a - b), full: ab[Math.floor(.9 * (ab.length - 1))] || 1e-9};
 }
 const pctile = (r, k) => { const {pool} = group(r.s, r.g); let b = 0, e = 0; for (const q of pool) { if (q[k] < r[k]) b++; else if (q[k] === r[k]) e++; } return Math.min(99, Math.max(1, 100 * (b + e / 2) / pool.length)); };
 function draw(v, all) {
  const now = all[all.length - 1], D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0);
  const sum = k => all.reduce((t, r) => t + r[k], 0), gp = sum('gp'), many = v.s.length > 1, text = K.text;
- const {all: same, pool, early} = group(now.s, now.g), tl = now.ts.map(t => t[0]), who = D ? 'defensemen' : 'forwards';
- K.frame({small: true, head: `${cur ? 'Current rating' : `${lab(now.s)} rating`} and GAR`, name: now.n, tm: cur ? tl[tl.length - 1] : tl[0],      // teams are in date order this season, by minutes in past ones
-  team: tl.join(', '), info: `${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`,
+ const {pool, early} = group(now.s, now.g), tl = now.ts.map(t => t[0]), who = D ? 'defensemen' : 'forwards';
+ const tm = cur ? tl[tl.length - 1] : tl[0], tc = K.teamColor(tm), nm = names(v), lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;      // teams are in date order this season, by minutes in past ones
+ K.frame({name: now.n, tm, info: `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`,
   warn: now.gp < 20 && `Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`,
-  foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Gray dots are the ${pool.length} ${who}${early ? '' : ' with 20+ GP'} in ${lab(now.s)}. 1,200 min = 1,000 at even strength (ES), 100 PP and 100 PK.`, by: 'nhl pbp and shift data | @fowleball15'});
- const sw = (k, ...a) => K.swarm(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), now[k], ...a);
- // rating
- text(`${cur ? 'Current rating' : 'Rating'}, goals vs. average per 1,200 min`, 72, 240, '600 23px', K.MUTE);
- const big = sg(now.b); text(big, 67, 342, '800 108px'); cx.font = '800 108px Inter'; const bw = cx.measureText(big).width;
- text('goals', 82 + bw, 342, '600 30px', K.MUTE);
- text(`${K.ord(pctile(now, 'b'))} percentile among ${who}`, 72, 384, '700 26px');
- const lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
- sw('b', 72, 450, 480, 44, 15, [lo, hi], [Math.min(...same.map(r => r.b - 1.645 * r.rsd)), Math.max(...same.map(r => r.b + 1.645 * r.rsd))]);
- text(`${sg(lo)} to ${sg(hi)}`, 72, 532, '700 26px'); text('90% range (black bar)', 72, 558, '500 20px', K.MUTE);
- text(sg(sum('ag')), 322, 532, '700 26px'); text(names(v).ag + (v.id === 'all' ? '' : ', vs. a call-up'), 322, 558, '500 20px', K.MUTE);
+  big: sg(now.b), unit: `${nm.r}, goals vs. average per 1,200 min`, pct: `${K.ord(pctile(now, 'b'))} percentile among ${who}`,
+  stats: [[`${sg(lo)} to ${sg(hi)}`, '90% range (black line)'], [sg(sum('ag')), nm.ag]],
+  right: [cur ? 'Parts of his current rating' : `Parts of his ${lab(now.s)} rating`, `They add up to ${sg(now.b)}. Not season GAR.`],
+  note: `Each gray dot is another ${D ? 'defenseman' : 'forward'}. Higher is better. The team-color line is average. The rating is vs. average and counts past seasons. GAR is ${v.id === 'all' ? `his total since ${lab(v.s[0])}` : many ? `his total for ${v.s.length} seasons` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
+  foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Compared with ${pool.length} ${who}${early ? '' : ' with 20+ GP'}${cur ? '' : ` in ${lab(now.s)}`}. 1,200 min = 1,000 even strength (ES), 100 PP, 100 PK.`, by: 'nhl pbp and shift data | @fowleball15'});
  // parts of the rating; playmaking is rated for forwards only
- const F = PARTS.filter(p => !(D && p[0] === 'rpl')), step = D ? 49 : 42;
- text('Parts of the rating', 640, 240, '600 23px', K.MUTE); text('Goals', 1400, 240, '500 20px', K.MUTE, 'right'); text('Percentile', 1528, 240, '500 20px', K.MUTE, 'right');
+ const F = PARTS.filter(p => !(D && p[0] === 'rpl')), y0 = 446;
+ K.line(700, y0, 1528, y0, tc, 3);
  F.forEach(([k, name], i) => {
-  const y = 276 + i * step;
-  text(name, 640, y + 9, '700 25px');
-  sw(k, 845, y, 460, step / 2 - 4, 10);
-  text(sg(now[k]), 1400, y + 9, '600 25px', K.INK, 'right'); text(K.ord(pctile(now, k)), 1528, y + 10, '800 29px', K.INK, 'right');
+  const x = D ? 770 + i * 143 : 752 + i * 122, L = K.pack(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), 92, D ? 8.6 : 7, false, D ? 64 : 55);
+  L.pts.forEach(([u, o], j) => { if (pool[j] !== now) K.speck(x + o, y0 - u, L.dia / 2 - .5); });
+  K.dot(x, y0 - L.at(now[k]), 14, K.mix(now[k], L.full), 3.5, 4);
+  text(K.ord(pctile(now, k)), x, 142, '900 38px', K.INK, 'center'); text(name, x, 768, '700 20px', K.INK, 'center'); text(`${sg(now[k])} goals`, x, 794, '500 18px', K.MUTE, 'center');
  });
- text('Dashed lines mark an average player. The parts add up to the rating, each on its own scale.', 640, 570, '400 19px', K.MUTE);
- // career: his percentile at the end of every season, whatever seasons the table shows
- const car = R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s), y0 = +String(car[0].s).slice(0, 4), yr = r => +String(r.s).slice(0, 4) - y0, n = yr(car[car.length - 1]);
- const left = 132, wide = 1366, gap = n ? Math.min(230, wide / n) : 0, X = r => left + yr(r) * gap, Yp = p => 764 - 1.02 * p, few = car.some(r => r.gp < 20);
- text(`Career: rating percentile among ${who} each season`, 72, 618, '600 23px', K.MUTE);
- if (few) text('Hollow dots are seasons with fewer than 20 GP', 1528, 618, '400 19px', K.MUTE, 'right');
- for (const p of [0, 50, 100]) { cx.strokeStyle = p === 50 ? K.MUTE : '#E3E6EA'; cx.lineWidth = 1.5; cx.setLineDash(p === 50 ? [4, 5] : []); cx.beginPath(); cx.moveTo(108, Yp(p)); cx.lineTo(1528, Yp(p)); cx.stroke(); text(p, 98, Yp(p) + 6, '500 18px', K.MUTE, 'right'); }
- cx.setLineDash([]);
- cx.strokeStyle = '#B4BAC2'; cx.lineWidth = 3;
- car.forEach((r, i) => { if (i && yr(r) - yr(car[i - 1]) === 1) { cx.beginPath(); cx.moveTo(X(car[i - 1]), Yp(pctile(car[i - 1], 'b'))); cx.lineTo(X(r), Yp(pctile(r, 'b'))); cx.stroke(); } });
- for (const r of car) {
-  const p = pctile(r, 'b'), me = r === now, x = X(r), y = Yp(p);
-  cx.beginPath(); cx.arc(x, y, me ? 12 : 9, 0, 7); cx.fillStyle = r.gp < 20 ? '#FFFFFF' : K.mix(r.b, group(r.s, r.g).full); cx.fill(); cx.strokeStyle = me ? K.INK : K.MUTE; cx.lineWidth = me ? 3.5 : 1.5; cx.stroke();
-  const ly = p < 72 ? y - 17 : y + 31, f = me ? '800 20px' : '600 19px';
-  cx.font = `${f} Inter`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 7; cx.strokeText(Math.round(p), x, ly);      // so lines don't run through the number
-  text(Math.round(p), x, ly, f, K.INK, 'center');
-  text(lab(r.s).slice(2), x, 794, me ? '700 18px' : '500 18px', me ? K.INK : K.MUTE, 'center');
- }
+ // career: his rating at the end of every season, whatever seasons the table shows
+ K.career({title: 'Career: rating by season', few: '20 GP', step: 5, fmt: x => sg(x, 0), tc, range: [lo, hi],
+  pts: R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s).map(r => ({y: Math.floor(r.s / 1e4), v: r.b, p: pctile(r, 'b'), few: r.gp < 20, me: r === now, fill: K.mix(r.b, group(r.s, r.g).full)})),
+  league: y => { const s = y * 1e4 + y + 1; return R.some(r => r.s === s) ? group(s, now.g).order : null; }});
 }
 // the card always covers all of a player's teams, even when the table is filtered to one
 function pick(id) {
