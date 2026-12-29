@@ -26,7 +26,8 @@ def build(view, terr_file, comp_tag, team_fn):
     for _, r in A.iterrows():
         t, off, ts = team_fn(r.player_id)
         rec.append(dict(i=int(r.player_id), n=r['name'], t=t, ts=ts, o=int(off), g=r.grp, p=posn.get(r.player_id, r.grp), m=round(r.secs / 60),
-                        x=round(r.x, 4), f=round(r.f, 4), a=round(r.a, 4), tp=round(r.tp, 1), eop=round(r.eop, 1), edp=round(r.edp, 1), nop=round(r.nop, 1), ndp=round(r.ndp, 1)))
+                        x=round(r.x, 4), f=round(r.f, 4), a=round(r.a, 4), tp=round(r.tp, 1), eop=round(r.eop, 1), edp=round(r.edp, 1), nop=round(r.nop, 1), ndp=round(r.ndp, 1),
+                        eo=round(r.exit_off_xg60, 4), ed=round(r.exit_def_xg60, 4), no=round(r.entry_off_xg60, 4), nd=round(r.entry_def_xg60, 4)))   # the parts' own values, for the card's beeswarms
     with open(f'site/data_{view}.json', 'w') as fo: fo.write('[\n' + ',\n'.join(json.dumps(x, separators=(',', ':')) for x in rec) + '\n]\n')
     print(view, len(rec), sum(x['m'] >= 250 for x in rec))
 def current(p):

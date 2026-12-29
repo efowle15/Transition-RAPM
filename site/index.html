@@ -237,55 +237,88 @@ function logo(t) {
  return logos[t].complete && logos[t].naturalWidth ? logos[t] : null;
 }
 const onTeam = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b > 150 ? '#16191D' : '#FFFFFF'; };
-const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', PANEL = '#F6F7F9';
-function fit(txt, max, size, weight) { let s = size; cx.font = `${weight} ${s}px Inter`; while (cx.measureText(txt).width > max && s > 24) { s -= 2; cx.font = `${weight} ${s}px Inter`; } }
+const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', DOT = 'rgba(22,25,29,.15)';
+const text = (t, x, y, font, color = INK, align = 'left') => { cx.textAlign = align; cx.font = `${font} Inter`; cx.fillStyle = color; cx.fillText(t, x, y); cx.textAlign = 'left'; };
+function fit(txt, max, size, weight) { let z = size; cx.font = `${weight} ${z}px Inter`; while (cx.measureText(txt).width > max && z > 24) { z -= 2; cx.font = `${weight} ${z}px Inter`; } }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
-function draw(r) {
- const W = 1600, H = 900;
+// everything around the charts: team color, logo, name and footer
+function frame({head, name, tm, team, info, warn, foot, by}) {
+ const W = 1600, H = 900, tc = TEAM[tm] || MUTE, im = logo(tm);
  cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
- const tm = (r.t || '').split(', ').pop(), tc = TEAM[tm] || MUTE;      // traded in the season: his latest team
  cx.fillStyle = tc; cx.fillRect(0, 0, W, 18);
- const im = logo(tm);
  if (im) { const k = Math.min(230 / im.naturalWidth, 160 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, W - 72 - w, 54 + (160 - h) / 2, w, h); }
- cx.textBaseline = 'alphabetic'; cx.textAlign = 'left';
- const VV = VIEWS[V]; cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText(VV.head, 72, 96);
- fit(r.n, 1080, 92, 800); cx.fillStyle = INK; cx.fillText(r.n, 68, 196);
- const team = r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown');
+ cx.textBaseline = 'alphabetic';
+ text(head, 72, 96, '600 26px', MUTE);
+ fit(name, 1080, 92, 800); cx.fillStyle = INK; cx.fillText(name, 68, 196);
  cx.font = '700 28px Inter'; const tw = cx.measureText(team).width + 32;
- rr(72, 224, tw, 44, 8); cx.fillStyle = tc; cx.fill(); cx.fillStyle = onTeam(tc); cx.fillText(team, 88, 256);
- cx.fillStyle = MUTE; cx.font = '500 30px Inter'; cx.fillText(`${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`, 72 + tw + 20, 256);
- if (r.m < 250) { cx.fillStyle = BAD; cx.font = '600 22px Inter'; cx.textAlign = 'right'; cx.fillText('Pulled toward average because of limited ice time', W - 72, 256); cx.textAlign = 'left'; }
- // net impact panel
- const col = r.x >= 0 ? GOOD : BAD;
- rr(72, 300, 620, 460, 16); cx.fillStyle = PANEL; cx.fill();
- cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText('Net impact through transition', 108, 356);
- cx.fillStyle = col; cx.font = '800 150px Inter'; const big = sg(r.x); cx.fillText(big, 100, 512);
- const bw = cx.measureText(big).width; cx.fillStyle = MUTE; cx.font = '600 38px Inter'; cx.fillText('xG/60', 118 + bw, 512);
- cx.fillStyle = INK; cx.font = '700 32px Inter'; cx.fillText(`${ord(r.tp)} percentile among ${r.g === 'D' ? 'defensemen' : 'forwards'}`, 108, 568);
- cx.fillStyle = LINE; cx.fillRect(108, 600, 548, 2);
- cx.font = '700 30px Inter'; cx.fillStyle = r.f >= 0 ? GOOD : BAD; cx.fillText(sg(r.f, 3), 108, 658);
- cx.fillStyle = MUTE; cx.font = '500 22px Inter'; cx.fillText("His team's xG, per 60", 108, 692);
- cx.font = '700 30px Inter'; cx.fillStyle = r.a <= 0 ? GOOD : BAD; cx.fillText(sg(r.a, 3), 384, 658);
- cx.fillStyle = MUTE; cx.font = '500 22px Inter'; cx.fillText("Opponents' xG, per 60", 384, 692);
- cx.font = '400 20px Inter'; cx.fillText('Estimated from time in the offensive zone', 108, 732);
- // four facets
- const F = [['Exit offense', 'His team gets out of its own zone', r.eop], ['Exit defense', 'Opponents stay pinned in their zone', r.edp], ['Entry offense', 'His team gets into the offensive zone', r.nop], ['Entry defense', 'Opponents stay out of his zone', r.ndp]];
- const bx = 760, bwid = 560, y0 = 336;
- F.forEach(([lab, sub, p], i) => {
-  const y = y0 + i * 110, c = p >= 50 ? GOOD : BAD;
-  cx.fillStyle = INK; cx.font = '700 30px Inter'; cx.fillText(lab, bx, y);
-  cx.fillStyle = MUTE; cx.font = '400 21px Inter'; cx.fillText(sub, bx + 230, y - 2);
-  rr(bx, y + 18, bwid, 16, 8); cx.fillStyle = LINE; cx.fill();
-  rr(bx, y + 18, Math.max(16, bwid * p / 100), 16, 8); cx.fillStyle = c; cx.fill();
-  cx.fillStyle = '#9AA3AD'; cx.fillRect(bx + bwid / 2 - 1, y + 12, 2, 28);
-  cx.textAlign = 'right'; cx.fillStyle = c; cx.font = '800 52px Inter'; cx.fillText(ord(p), W - 72, y + 36); cx.textAlign = 'left';
- });
- cx.fillStyle = MUTE; cx.font = '400 19px Inter'; cx.fillText('Bars show his percentile at his position, and the tick marks average', bx, y0 + 4 * 110 - 22);
- // footer
+ rr(72, 224, tw, 44, 8); cx.fillStyle = tc; cx.fill(); text(team, 88, 256, '700 28px', onTeam(tc));
+ text(info, 72 + tw + 20, 256, '500 30px', MUTE);
+ if (warn) text(warn, W - 72, 256, '600 22px', MUTE, 'right');
  cx.fillStyle = LINE; cx.fillRect(72, 806, W - 144, 2);
- cx.fillStyle = MUTE; cx.font = '400 20px Inter';
- cx.fillText(`${VV.foot.replace('THRU', THRU)} Percentiles vs. skaters at his position with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, 72, 846);
- cx.fillStyle = INK; cx.font = '600 21px Inter'; cx.fillText('nhl pbp and EDGE data | @fowleball15', 72, 880);
+ text(foot, 72, 846, '400 20px', MUTE); text(by, 72, 880, '600 21px');
+}
+// White at 0, full plum or green for the most extreme tenth of players
+const mix = (v, full) => { const t = Math.min(1, Math.abs(v) / full), c = v < 0 ? BAD : GOOD; return `rgb(${[1, 3, 5].map(i => Math.round(255 + (parseInt(c.slice(i, i + 2), 16) - 255) * t)).join()})`; };
+// Beeswarm of the comparison group: each dot sits as close to the middle as it fits, and dots shrink until the swarm is no taller than its row.
+// 0 is always at the same place, so rows line up. Laid out once per group, since a card is drawn again when its logo loads.
+const swarms = {};
+function layout(key, vals, w, half, ext) {
+ if (swarms[key]) return swarms[key];
+ const v = [...vals].sort((a, b) => a - b), lo = Math.min(v[0], ext ? ext[0] : -1e-9), hi = Math.max(v[v.length - 1], ext ? ext[1] : 1e-9), zero = w * .45, k = Math.min(zero / -lo, (w - zero) / hi);
+ const ab = v.map(Math.abs).sort((a, b) => a - b), full = ab[Math.floor(.9 * (ab.length - 1))] || 1e-9;
+ let pts, r = half > 50 ? 5 : 3.6;
+ for (;; r *= .94) {
+  const g = r * 2.12; pts = []; let first = 0, top = 0;
+  for (const z of v) {
+   const x = zero + z * k;
+   while (first < pts.length && pts[first][0] <= x - g) first++;
+   const near = pts.slice(first), ys = [0];
+   for (const p of near) { const d = Math.sqrt(g * g - (p[0] - x) ** 2) + 1e-6; ys.push(p[1] + d, p[1] - d); }
+   ys.sort((a, b) => Math.abs(a) - Math.abs(b));
+   const y = ys.find(y => near.every(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 >= g * g - 1e-3));
+   pts.push([x, y]); top = Math.max(top, Math.abs(y));
+  }
+  if (top + r <= half || r < 1) break;
+ }
+ return swarms[key] = {pts, r, full, x: z => Math.max(0, Math.min(w, zero + z * k))};
+}
+// the group in light gray, the player in color, and his range as a black bar if he has one
+function swarm(key, vals, v, x0, y, w, half, size, range, ext) {
+ const L = layout(key, vals, w, half, ext);
+ cx.fillStyle = DOT;
+ for (const p of L.pts) { cx.beginPath(); cx.arc(x0 + p[0], y + p[1], L.r, 0, 7); cx.fill(); }
+ cx.strokeStyle = MUTE; cx.lineWidth = 1.5; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(x0 + w * .45, y - half - 4); cx.lineTo(x0 + w * .45, y + half + 4); cx.stroke(); cx.setLineDash([]);
+ if (range) { cx.strokeStyle = INK; cx.lineWidth = 7; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x0 + L.x(range[0]), y); cx.lineTo(x0 + L.x(range[1]), y); cx.stroke(); cx.lineCap = 'butt'; }
+ cx.beginPath(); cx.arc(x0 + L.x(v), y, size, 0, 7); cx.fillStyle = mix(v, L.full); cx.fill(); cx.strokeStyle = INK; cx.lineWidth = size > 12 ? 4 : 3; cx.stroke();
+ return L;
+}
+function draw(r) {
+ const VV = VIEWS[V], who = r.g === 'D' ? 'defensemen' : 'forwards', pool = D.filter(q => q.g === r.g && q.m >= 250);
+ frame({head: VV.head, name: r.n, tm: (r.t || '').split(', ').pop(),      // traded in the season: his latest team
+  team: r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown'),
+  info: `${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
+  warn: r.m < 250 && 'Pulled toward average because of limited ice time',
+  foot: `${VV.foot.replace('THRU', THRU)} Gray dots are the ${pool.length} ${who} with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, by: 'nhl pbp and EDGE data | @fowleball15'});
+ const sw = (k, ...a) => swarm(`${V} ${r.g} ${k}`, pool.map(q => q[k]), r[k], ...a);
+ // net impact
+ text('Net impact through transition', 72, 340, '600 26px', MUTE);
+ const big = sg(r.x); text(big, 66, 470, '800 130px'); cx.font = '800 130px Inter'; const bw = cx.measureText(big).width;
+ text('xG/60', 84 + bw, 470, '600 34px', MUTE);
+ text(`${ord(r.tp)} percentile among ${who}`, 72, 518, '700 28px');
+ sw('x', 72, 610, 540, 58, 17);
+ text(sg(r.f, 3), 72, 734, '700 28px'); text("His team's xG, per 60", 72, 764, '500 21px', MUTE);
+ text(sg(r.a, 3), 342, 734, '700 28px'); text("Opponents' xG, per 60", 342, 764, '500 21px', MUTE);
+ // the four parts
+ const F = [['Exit offense', 'His team gets out', 'eo', 'eop'], ['Exit defense', 'Opponents stay pinned in', 'ed', 'edp'], ['Entry offense', 'His team gets in', 'no', 'nop'], ['Entry defense', 'Opponents stay out', 'nd', 'ndp']];
+ text('Percentile', 1528, 318, '500 20px', MUTE, 'right');
+ F.forEach(([lab, sub, k, pk], i) => {
+  const y = 372 + i * 104;
+  text(lab, 700, y - 2, '700 28px'); text(sub, 700, y + 26, '400 19px', MUTE);
+  sw(k, 966, y, 415, 42, 12);
+  text(ord(r[pk]), 1528, y + 12, '800 36px', INK, 'right');
+ });
+ text('Dashed lines mark an average player, and right is better in every row. The parts don\'t', 700, 758, '400 19px', MUTE);
+ text('add up to the net, which also counts how long teams stay in the zone.', 700, 783, '400 19px', MUTE);
 }
 function pick(r) {
  sel = r; openCard(r.n, () => draw(r), `#${V}-p${r.i}`, '');
@@ -334,7 +367,7 @@ $('view').addEventListener('change', () => show($('view').value));
 head();
 fonts
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
-window.cardKit = {cx, TEAM, GOOD, BAD, INK, MUTE, LINE, PANEL, POSN, ord, logo, onTeam, fit, rr, fonts, openCard};
+window.cardKit = {cx, INK, MUTE, POSN, ord, text, frame, swarm, fonts, openCard};
 }
 </script>
 
@@ -422,58 +455,36 @@ const K = window.cardKit, cx = K.cx;
 const PARTS = [['r5o', '5v5 offense'], ['r5d', '5v5 defense'], ['rpp', 'Power play'], ['rpk', 'Penalty kill'], ['rf', 'Shooting'], ['rpl', 'Playmaking'], ['rpn', 'Penalties']];
 const LINK = /^#gar-([a-z0-9]+)-p(\d+)$/;
 function draw(v, all) {
- const W = 1600, H = 900, now = all[all.length - 1], D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0);
+ const now = all[all.length - 1], D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0);
  const sum = k => all.reduce((t, r) => t + r[k], 0), gp = sum('gp'), ag = sum('ag'), many = v.s.length > 1;
  const same = R.filter(r => r.s === now.s && r.g === now.g), reg = same.filter(r => r.gp >= 20);
  const early = reg.length < 50, pool = early ? same : reg;             // the first weeks of a season, before anyone has 20 GP
  const pct = k => { let b = 0, e = 0; for (const r of pool) { if (r[k] < now[k]) b++; else if (r[k] === now[k]) e++; } return Math.min(99, Math.max(1, 100 * (b + e / 2) / pool.length)); };
- cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
- const tl = now.ts.map(t => t[0]), tm = cur ? tl[tl.length - 1] : tl[0]; // teams are in date order this season, by minutes in past ones
- const tc = K.TEAM[tm] || K.MUTE;
- cx.fillStyle = tc; cx.fillRect(0, 0, W, 18);
- const im = K.logo(tm);
- if (im) { const k = Math.min(230 / im.naturalWidth, 160 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, W - 72 - w, 54 + (160 - h) / 2, w, h); }
- cx.textBaseline = 'alphabetic'; cx.textAlign = 'left';
- const text = (t, x, y, font, color) => { cx.font = `${font} Inter`; cx.fillStyle = color; cx.fillText(t, x, y); };
- const right = (t, x, y, font, color) => { cx.textAlign = 'right'; text(t, x, y, font, color); cx.textAlign = 'left'; };
- text(`${lab(now.s)} rating and GAR${many ? ` since ${lab(v.s[0])}` : ''}`, 72, 96, '600 26px', K.MUTE);
- K.fit(now.n, 1080, 92, 800); cx.fillStyle = K.INK; cx.fillText(now.n, 68, 196);
- const team = tl.join(', ');
- cx.font = '700 28px Inter'; const tw = cx.measureText(team).width + 32;
- K.rr(72, 224, tw, 44, 8); cx.fillStyle = tc; cx.fill(); text(team, 88, 256, '700 28px', K.onTeam(tc));
- text(`${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`, 72 + tw + 20, 256, '500 30px', K.MUTE);
- if (now.gp < 20) right(`Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`, W - 72, 256, '600 22px', K.BAD);
- // rating panel
- const who = D ? 'defensemen' : 'forwards', tone = x => +x.toFixed(1) >= 0 ? K.GOOD : K.BAD;
- K.rr(72, 300, 620, 460, 16); cx.fillStyle = K.PANEL; cx.fill();
- text('Rating per 1,200 minutes', 108, 356, '600 26px', K.MUTE);
- const big = sg(now.b); text(big, 100, 512, '800 150px', tone(now.b));
- const bw = cx.measureText(big).width; text('goals', 118 + bw, 512, '600 38px', K.MUTE);
- text(`${K.ord(pct('b'))} percentile among ${who}`, 108, 568, '700 32px', K.INK);
- cx.fillStyle = K.LINE; cx.fillRect(108, 600, 548, 2);
- text(`${sg(now.b - 1.645 * now.rsd)} to ${sg(now.b + 1.645 * now.rsd)}`, 108, 658, '700 30px', K.INK);
- text('90% range for the rating', 108, 692, '500 22px', K.MUTE);
- text(sg(ag), 420, 658, '700 30px', tone(ag));
- text(many ? `GAR since ${lab(v.s[0])}` : 'Actual GAR', 420, 692, '500 22px', K.MUTE);
- text('Rating is vs. average, GAR is vs. an AHL call-up', 108, 732, '400 20px', K.MUTE);
+ const tl = now.ts.map(t => t[0]), who = D ? 'defensemen' : 'forwards', text = K.text;
+ K.frame({head: `${lab(now.s)} rating and GAR${many ? ` since ${lab(v.s[0])}` : ''}`, name: now.n, tm: cur ? tl[tl.length - 1] : tl[0],      // teams are in date order this season, by minutes in past ones
+  team: tl.join(', '), info: `${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`,
+  warn: now.gp < 20 && `Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`,
+  foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Gray dots are the ${pool.length} ${who}${early ? '' : ' with 20+ GP'} in ${lab(now.s)}. 1,200 min = 1,000 at 5v5, 100 PP and 100 PK.`, by: 'nhl pbp and shift data | @fowleball15'});
+ const sw = (k, ...a) => K.swarm(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), now[k], ...a);
+ // rating
+ text('Rating, goals vs. average per 1,200 minutes', 72, 340, '600 26px', K.MUTE);
+ const big = sg(now.b); text(big, 66, 470, '800 130px'); cx.font = '800 130px Inter'; const bw = cx.measureText(big).width;
+ text('goals', 84 + bw, 470, '600 34px', K.MUTE);
+ text(`${K.ord(pct('b'))} percentile among ${who}`, 72, 518, '700 28px');
+ const lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
+ sw('b', 72, 610, 540, 58, 17, [lo, hi], [Math.min(...same.map(r => r.b - 1.645 * r.rsd)), Math.max(...same.map(r => r.b + 1.645 * r.rsd))]);
+ text(`${sg(lo)} to ${sg(hi)}`, 72, 734, '700 28px'); text('90% range (black bar)', 72, 764, '500 21px', K.MUTE);
+ text(sg(ag), 342, 734, '700 28px'); text(`${many ? `GAR since ${lab(v.s[0])}` : 'Actual GAR'}, vs. a call-up`, 342, 764, '500 21px', K.MUTE);
  // parts of the rating; playmaking is rated for forwards only
- const F = PARTS.filter(p => !(D && p[0] === 'rpl')), bx = 760, x0 = 950, bwid = 330, step = D ? 62 : 52, y0 = 366;
- right('Goals', 1392, 324, '500 20px', K.MUTE); right('Percentile', W - 72, 324, '500 20px', K.MUTE);
+ const F = PARTS.filter(p => !(D && p[0] === 'rpl')), step = D ? 68 : 58;
+ text('Goals', 1400, 318, '500 20px', K.MUTE, 'right'); text('Percentile', 1528, 318, '500 20px', K.MUTE, 'right');
  F.forEach(([k, name], i) => {
-  const y = y0 + i * step, p = pct(k), c = p >= 50 ? K.GOOD : K.BAD;
-  text(name, bx, y, '700 27px', K.INK);
-  K.rr(x0, y - 17, bwid, 16, 8); cx.fillStyle = K.LINE; cx.fill();
-  K.rr(x0, y - 17, Math.max(16, bwid * p / 100), 16, 8); cx.fillStyle = c; cx.fill();
-  cx.fillStyle = '#9AA3AD'; cx.fillRect(x0 + bwid / 2 - 1, y - 23, 2, 28);
-  right(sg(now[k]), 1392, y, '600 27px', K.INK);
-  right(K.ord(p), W - 72, y + 3, '800 38px', c);
+  const y = 358 + i * step;
+  text(name, 700, y + 9, '700 27px');
+  sw(k, 920, y, 380, step / 2 - 4, 10);
+  text(sg(now[k]), 1400, y + 9, '600 27px', K.INK, 'right'); text(K.ord(pct(k)), 1528, y + 11, '800 34px', K.INK, 'right');
  });
- text('Goals are vs. an average player at the position and add up to the rating.', bx, 730, '400 19px', K.MUTE);
- text('Bars show the percentile, and the ticks mark the middle.', bx, 756, '400 19px', K.MUTE);
- // footer
- cx.fillStyle = K.LINE; cx.fillRect(72, 806, W - 144, 2);
- text(`${cur ? `Through ${$('gthru').textContent}. ` : ''}Percentiles vs. ${pool.length} ${who}${early ? '' : ' with 20+ GP'} in ${lab(now.s)}. 1,200 min = 1,000 at 5v5, 100 PP and 100 PK.`, 72, 846, '400 20px', K.MUTE);
- text('nhl pbp and shift data | @fowleball15', 72, 880, '600 21px', K.INK);
+ text('Dashed lines mark an average player. The parts add up to the rating, each on its own scale.', 700, 764, '400 19px', K.MUTE);
 }
 // the card always covers all of a player's teams, even when the table is filtered to one
 function pick(id) {
