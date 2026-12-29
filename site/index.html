@@ -279,10 +279,16 @@ function dot(x, y, r, fill, w = 3.5, ring = 0) {
 }
 const teamColor = t => TEAM[t] || MUTE;
 // everything both cards share: name, team, the big number and the two lines at the bottom
-function frame({name, tm, info, head, warn, big, unit, pct, stats, right, note, foot, by}) {
+function frame({name, tm, info, head, warn, tag, big, unit, pct, stats, right, note, foot, by}) {
  const im = logo(tm);
  cx.textBaseline = 'alphabetic'; cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, 1600, 900);
  if (head) text(head, 74, 40, '600 19px', MUTE);
+ // which kind of card this is: filled in the team color, or only outlined, with a line of text next to it
+ if (tag) {
+  const c = teamColor(tm), w = wide(tag.label, '800 21px') + 32, [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  cx.beginPath(); cx.roundRect(74, 7, w, 36, 18); if (tag.solid) { cx.fillStyle = c; cx.fill(); } cx.strokeStyle = c; cx.lineWidth = 3; cx.stroke();
+  text(tag.label, 90, 32, '800 21px', tag.solid && .299 * r + .587 * g + .114 * b < 150 ? '#FFFFFF' : INK); text(tag.say, 74 + w + 14, 32, '600 19px', MUTE);
+ }
  if (warn) text(warn, head ? 74 + wide(head, '600 19px') + 24 : 74, 40, '600 19px');
  fit(name, 72, 112, 540, 70, 900); cx.fillStyle = teamColor(tm); cx.fillRect(74, 132, 84, 7);
  fit(info, 74, 178, 556, 24, 500, MUTE);
@@ -594,7 +600,7 @@ function trends(now, parts, tc) {
 function drawRating(v, all) {
  const now = all[all.length - 1], f = facts(now), {D, cur, tm, tc, who} = f, sum = k => all.reduce((t, r) => t + r[k], 0), many = v.s.length > 1, nm = names(v), lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
  K.frame({name: now.n, tm, info: f.info(sum('gp'), sum('m')),
-  warn: now.gp < 20 && `Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`,
+  tag: {label: cur ? 'CURRENT RATING' : `${lab(now.s)} RATING`, solid: true, say: now.gp < 20 ? `Only ${now.gp} GP in ${lab(now.s)}, so it leans more on priors` : 'With priors from past seasons'},
   big: sg(now.b), unit: `${nm.r}, goals vs. average per 1,200 min`, pct: `${K.ord(pctile(now, 'b'))} percentile among ${who}`,
   stats: [[`${sg(lo)} to ${sg(hi)}`, '90% range (black line)'], [sg(sum('ag')), nm.ag]],
   right: [`Parts of his ${cur ? 'current' : lab(now.s)} rating, over his career`, 'Big number: percentile now. Each dot is a season.'.replace('now', cur ? 'now' : 'that season')],
@@ -607,7 +613,8 @@ function drawRating(v, all) {
 // GAR for one season: the latest one he played among those the table shows
 function drawSeason(now) {
  const f = facts(now), {D, cur, tm, tc, who} = f, yr = lab(now.s);
- K.frame({name: now.n, tm, info: f.info(now.gp, now.m), warn: now.gp < 20 && `Only ${now.gp} GP in ${yr}`,
+ K.frame({name: now.n, tm, info: f.info(now.gp, now.m),
+  tag: {label: `${yr} SEASON ONLY`, say: `${now.gp < 20 ? `Only ${now.gp} GP. ` : ''}No priors, just ${cur ? 'this' : 'that'} season's results`},
   big: sg(now.ag), unit: `${yr} GAR, goals vs. an AHL call-up`, pct: `${K.ord(pctile(now, 'ag'))} percentile among ${who}`,
   stats: [[sg(now.ag - now.arp), 'Goals vs. average'], [sg(now.arp), 'Average vs. a call-up']],
   right: [`Parts of his ${yr} GAR`, `They add up to ${sg(now.ag - now.arp)} vs. average.`],
@@ -622,7 +629,7 @@ function pick(id, season) {
  const all = R.filter(r => r.i === id && want.has(r.s)).sort((a, b) => a.s - b.s);
  if (!all.length) return;
  const now = all[all.length - 1], link = `#gar-${v.id}-p${id}`;
- K.openCard(now.n, [{label: names(v).r, draw: () => drawRating(v, all), link}, {label: `${lab(now.s)} GAR`, draw: () => drawSeason(now), link: `${link}-season`}], '#gar', season ? 1 : 0);
+ K.openCard(now.n, [{label: names(v).r, draw: () => drawRating(v, all), link}, {label: `${lab(now.s)} only`, draw: () => drawSeason(now), link: `${link}-season`}], '#gar', season ? 1 : 0);
  const tr = document.querySelector(`#gtb tr[data-i="${id}"]`); if (tr) tr.classList.add('sel');
 }
 async function fromLink(m) {
