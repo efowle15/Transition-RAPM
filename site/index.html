@@ -558,8 +558,8 @@ function swarms(now, parts, {D, pool, tc}, {x0, gap, dia, cap, size, min}) {
   const x = x0 + i * gap, L = K.pack(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), 92, dia, false, cap, min);
   L.pts.forEach(([u, o], j) => { if (pool[j] !== now) K.speck(x + o, y0 - u, L.dia / 2 - .5); });
   K.dot(x, y0 - L.at(now[k]), 14, K.mix(now[k], L.full), 3.5, 4);
-  // no percentile for a special-teams part of 0.0: he hardly played there
-  text(['app', 'apk', 'aot'].includes(k) && Math.abs(now[k]) < .05 ? '—' : K.ord(pctile(now, k)), x, 142, `900 ${size + 18}px`, K.INK, 'center'); text(name, x, 768, `700 ${size}px`, K.INK, 'center'); text(`${sg(now[k])} goals`, x, 794, `500 ${size - 2}px`, K.MUTE, 'center');
+  // no percentile for a special-teams part of 0.00 or 0.01: he almost surely hardly played there
+  text(['app', 'apk', 'aot'].includes(k) && Math.abs(now[k]) < .015 ? '—' : K.ord(pctile(now, k)), x, 142, `900 ${size + 18}px`, K.INK, 'center'); text(name, x, 768, `700 ${size}px`, K.INK, 'center'); text(`${sg(now[k])} goals`, x, 794, `500 ${size - 2}px`, K.MUTE, 'center');
  });
 }
 // k at the end of every season, whatever seasons the table shows
