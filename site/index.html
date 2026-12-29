@@ -113,7 +113,7 @@ td.off{color:var(--mute)}
 <div id="pgG" hidden>
 <header class="wrap">
  <h1>Ratings and GAR for every NHL skater</h1>
- <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. Actual GAR (goals above replacement) adds up what he has done so far, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. <a href="gar-methodology.html">Read how it works</a>.</p>
+ <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. GAR (goals above replacement) adds up what he has done this season, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. Click a player for a shareable card. <a href="gar-methodology.html">Read how it works</a>.</p>
  <div class="bar">
   <select id="gview" aria-label="Seasons"></select>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
@@ -129,18 +129,19 @@ td.off{color:var(--mute)}
  <div class="sheet">
   <table class="gt">
    <thead><tr id="ghd"></tr></thead>
-   <tbody id="gtb"><tr><td></td><td colspan="12">Loading…</td></tr></tbody>
+   <tbody id="gtb"><tr><td></td><td colspan="16">Loading…</td></tr></tbody>
   </table>
  </div>
  <div class="note">
   <ul>
-   <li><strong>Rating</strong> is goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at 5v5, 100 on the power play and 100 on the penalty kill. An average player is 0. It combines this season's results with what the model expected from him beforehand.</li>
+   <li><strong>Current rating</strong> is goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at even strength, 100 on the power play and 100 on the penalty kill. An average player is 0. It combines this season's results with what the model expected from him beforehand. Click a player to see its parts.</li>
    <li>The model is 90% confident that a player's true rating is within the <strong>90% range</strong>.</li>
-   <li><strong>Actual GAR</strong> is how many goals above replacement he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</li>
-   <li><strong>5v5 O, 5v5 D, PP, PK, Shooting, Playmaking and Penalties</strong> are the parts of the rating, in goals compared with an average player at his position. They add up to the rating. 5v5 O is what he adds to his team's scoring chances and 5v5 D is what he takes away from the opponent's, so a plus is good in both. Playmaking is how much a forward's passing helps his teammates finish, based on his primary assists.</li>
-   <li><strong>Replacement level</strong>, which only Actual GAR uses, is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
-   <li>If you pick several seasons, the rating comes from a player's most recent season and Actual GAR is the total.</li>
-   <li>If you pick a team, a traded player's Actual GAR is split by minutes and his rating stays the same.</li>
+   <li><strong>GAR</strong> is how many goals above replacement he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</li>
+   <li><strong>ES O, ES D, PP, PK, Shooting, Penalties, Other and Repl.</strong> are the parts of GAR, and they add up to it. All but the last are goals compared with an average player at his position. ES is even strength: 5v5, 4v4 and 3v3. ES O is what he adds to his team's scoring chances and ES D is what he takes away from the opponent's, so a plus is good in both.</li>
+   <li><strong>Other</strong> covers play with a goalie pulled and shorthanded offense.</li>
+   <li><strong>Repl.</strong> is how much better an average player would have been than a replacement-level one in the same minutes. Replacement level is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</li>
+   <li>If you pick a past season, the rating is from the end of that season. If you pick several seasons, the rating comes from a player's most recent one, and GAR and its parts are totals.</li>
+   <li>If you pick a team, a traded player's GAR is split by minutes and his rating stays the same.</li>
   </ul>
   <p>2026-27 runs through <span id="gthru">Dec. 20, 2026</span>. The site updates nightly, using NHL play-by-play and shift charts since 2007-08. The first two seasons use a simpler xG model.</p>
  </div>
@@ -197,9 +198,20 @@ const VIEWS = {
  '2324': {w: 0, head: '2023-24 transition RAPM, 5-on-5', foot: '2023-24 season only.'}
 };
 const cache = {};
+// one dialog and canvas serve both pages: whichever page opened the card sets how it is drawn and the link to go back to
+let paint = null, backTo = '';
+const redraw = () => { if (paint && $('dlg').open) paint(); };
+const fonts = Promise.all(['800 90px', '700 30px', '600 26px', '500 22px', '400 20px'].map(f => document.fonts.load(`${f} Inter`).catch(() => null)));
+function openCard(name, fn, link, back) {
+ paint = fn; backTo = back; fn();
+ $('dname').textContent = name; $('png').style.display = 'none'; $('msg').textContent = '';
+ document.querySelectorAll('tbody tr.sel').forEach(e => e.classList.remove('sel'));
+ try { history.replaceState(null, '', link); } catch (e) {}
+ if (!$('dlg').open) $('dlg').showModal();
+}
 let THRU = 'Dec. 13, 2026';
-fetch('gar_meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) $('gthru').textContent = m.through_label; }).catch(() => {});
-fetch('meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { THRU = m.through_label; $('thru').textContent = THRU; if (sel && $('dlg').open) draw(sel); } }).catch(() => {});
+fetch('gar_meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { $('gthru').textContent = m.through_label; redraw(); } }).catch(() => {});
+fetch('meta.json', {cache: 'no-store'}).then(r => r.json()).then(m => { if (m && m.through_label) { THRU = m.through_label; $('thru').textContent = THRU; redraw(); } }).catch(() => {});
 const loadView = v => cache[v] || (cache[v] = fetch(`data_${v}.json`, {cache: 'no-cache'}).then(r => r.json()));
 const bar = v => `<span class="pc">${Math.round(v)}<i><b style="width:${Math.max(3, v)}%;background:${v >= 50 ? 'var(--good)' : 'var(--bad)'}"></b></i></span>`;
 
@@ -222,66 +234,99 @@ const TEAM = {ANA: '#F47A38', BOS: '#FFB81C', BUF: '#003087', CGY: '#D2001C', CA
 const logos = {};
 function logo(t) {
  if (!TEAM[t]) return null;
- if (!logos[t]) { const im = logos[t] = new Image(); im.onload = () => { if (sel && $('dlg').open) draw(sel); }; im.src = `logos/${t}.svg`; }
+ if (!logos[t]) { const im = logos[t] = new Image(); im.onload = redraw; im.src = `logos/${t}.svg`; }
  return logos[t].complete && logos[t].naturalWidth ? logos[t] : null;
 }
 const onTeam = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return .299 * r + .587 * g + .114 * b > 150 ? '#16191D' : '#FFFFFF'; };
-const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', PANEL = '#F6F7F9';
-function fit(txt, max, size, weight) { let s = size; cx.font = `${weight} ${s}px Inter`; while (cx.measureText(txt).width > max && s > 24) { s -= 2; cx.font = `${weight} ${s}px Inter`; } }
+const INK = '#16191D', MUTE = '#646C76', LINE = '#E3E6EA', DOT = 'rgba(22,25,29,.15)';
+const text = (t, x, y, font, color = INK, align = 'left') => { cx.textAlign = align; cx.font = `${font} Inter`; cx.fillStyle = color; cx.fillText(t, x, y); cx.textAlign = 'left'; };
+function fit(txt, max, size, weight) { let z = size; cx.font = `${weight} ${z}px Inter`; while (cx.measureText(txt).width > max && z > 24) { z -= 2; cx.font = `${weight} ${z}px Inter`; } }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect(x, y, w, h, r); }
-function draw(r) {
- const W = 1600, H = 900;
+// everything around the charts: team color, logo, name and footer
+// small leaves more room for charts
+function frame({head, name, tm, team, info, warn, foot, by, small}) {
+ const W = 1600, H = 900, tc = TEAM[tm] || MUTE, im = logo(tm);
  cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, W, H);
- const tm = (r.t || '').split(', ').pop(), tc = TEAM[tm] || MUTE;      // traded in the season: his latest team
  cx.fillStyle = tc; cx.fillRect(0, 0, W, 18);
- const im = logo(tm);
- if (im) { const k = Math.min(230 / im.naturalWidth, 160 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, W - 72 - w, 54 + (160 - h) / 2, w, h); }
- cx.textBaseline = 'alphabetic'; cx.textAlign = 'left';
- const VV = VIEWS[V]; cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText(VV.head, 72, 96);
- fit(r.n, 1080, 92, 800); cx.fillStyle = INK; cx.fillText(r.n, 68, 196);
- const team = r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown');
- cx.font = '700 28px Inter'; const tw = cx.measureText(team).width + 32;
- rr(72, 224, tw, 44, 8); cx.fillStyle = tc; cx.fill(); cx.fillStyle = onTeam(tc); cx.fillText(team, 88, 256);
- cx.fillStyle = MUTE; cx.font = '500 30px Inter'; cx.fillText(`${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`, 72 + tw + 20, 256);
- if (r.m < 250) { cx.fillStyle = BAD; cx.font = '600 22px Inter'; cx.textAlign = 'right'; cx.fillText('Pulled toward average because of limited ice time', W - 72, 256); cx.textAlign = 'left'; }
- // net impact panel
- const col = r.x >= 0 ? GOOD : BAD;
- rr(72, 300, 620, 460, 16); cx.fillStyle = PANEL; cx.fill();
- cx.fillStyle = MUTE; cx.font = '600 26px Inter'; cx.fillText('Net impact through transition', 108, 356);
- cx.fillStyle = col; cx.font = '800 150px Inter'; const big = sg(r.x); cx.fillText(big, 100, 512);
- const bw = cx.measureText(big).width; cx.fillStyle = MUTE; cx.font = '600 38px Inter'; cx.fillText('xG/60', 118 + bw, 512);
- cx.fillStyle = INK; cx.font = '700 32px Inter'; cx.fillText(`${ord(r.tp)} percentile among ${r.g === 'D' ? 'defensemen' : 'forwards'}`, 108, 568);
- cx.fillStyle = LINE; cx.fillRect(108, 600, 548, 2);
- cx.font = '700 30px Inter'; cx.fillStyle = r.f >= 0 ? GOOD : BAD; cx.fillText(sg(r.f, 3), 108, 658);
- cx.fillStyle = MUTE; cx.font = '500 22px Inter'; cx.fillText("His team's xG, per 60", 108, 692);
- cx.font = '700 30px Inter'; cx.fillStyle = r.a <= 0 ? GOOD : BAD; cx.fillText(sg(r.a, 3), 384, 658);
- cx.fillStyle = MUTE; cx.font = '500 22px Inter'; cx.fillText("Opponents' xG, per 60", 384, 692);
- cx.font = '400 20px Inter'; cx.fillText('Estimated from time in the offensive zone', 108, 732);
- // four facets
- const F = [['Exit offense', 'His team gets out of its own zone', r.eop], ['Exit defense', 'Opponents stay pinned in their zone', r.edp], ['Entry offense', 'His team gets into the offensive zone', r.nop], ['Entry defense', 'Opponents stay out of his zone', r.ndp]];
- const bx = 760, bwid = 560, y0 = 336;
- F.forEach(([lab, sub, p], i) => {
-  const y = y0 + i * 110, c = p >= 50 ? GOOD : BAD;
-  cx.fillStyle = INK; cx.font = '700 30px Inter'; cx.fillText(lab, bx, y);
-  cx.fillStyle = MUTE; cx.font = '400 21px Inter'; cx.fillText(sub, bx + 230, y - 2);
-  rr(bx, y + 18, bwid, 16, 8); cx.fillStyle = LINE; cx.fill();
-  rr(bx, y + 18, Math.max(16, bwid * p / 100), 16, 8); cx.fillStyle = c; cx.fill();
-  cx.fillStyle = '#9AA3AD'; cx.fillRect(bx + bwid / 2 - 1, y + 12, 2, 28);
-  cx.textAlign = 'right'; cx.fillStyle = c; cx.font = '800 52px Inter'; cx.fillText(ord(p), W - 72, y + 36); cx.textAlign = 'left';
- });
- cx.fillStyle = MUTE; cx.font = '400 19px Inter'; cx.fillText('Bars show his percentile at his position, and the tick marks average', bx, y0 + 4 * 110 - 22);
- // footer
+ const [lw, lh, ly] = small ? [170, 112, 36] : [230, 160, 54];
+ if (im) { const k = Math.min(lw / im.naturalWidth, lh / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; cx.drawImage(im, W - 72 - w, ly + (lh - h) / 2, w, h); }
+ cx.textBaseline = 'alphabetic';
+ const Y = small ? 178 : 256, z = small ? 24 : 28, ph = small ? 36 : 44;
+ text(head, 72, small ? 66 : 96, small ? '600 23px' : '600 26px', MUTE);
+ fit(name, 1080, small ? 60 : 92, 800); cx.fillStyle = INK; cx.fillText(name, small ? 70 : 68, small ? 128 : 196);
+ cx.font = `700 ${z}px Inter`; const tw = cx.measureText(team).width + 32;
+ rr(72, Y + z * .43 - ph, tw, ph, 8); cx.fillStyle = tc; cx.fill(); text(team, 88, Y, `700 ${z}px`, onTeam(tc));
+ text(info, 72 + tw + 20, Y, `500 ${z + 2}px`, MUTE);
+ if (warn) text(warn, W - 72, Y, '600 22px', MUTE, 'right');
  cx.fillStyle = LINE; cx.fillRect(72, 806, W - 144, 2);
- cx.fillStyle = MUTE; cx.font = '400 20px Inter';
- cx.fillText(`${VV.foot.replace('THRU', THRU)} Percentiles vs. skaters at his position with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, 72, 846);
- cx.fillStyle = INK; cx.font = '600 21px Inter'; cx.fillText('nhl pbp and EDGE data | @fowleball15', 72, 880);
+ text(foot, 72, 846, '400 20px', MUTE); text(by, 72, 880, '600 21px');
+}
+// White at 0, full plum or green for the most extreme tenth of players
+const mix = (v, full) => { const t = Math.min(1, Math.abs(v) / full), c = v < 0 ? BAD : GOOD; return `rgb(${[1, 3, 5].map(i => Math.round(255 + (parseInt(c.slice(i, i + 2), 16) - 255) * t)).join()})`; };
+// Beeswarm of the comparison group: each dot sits as close to the middle as it fits, and dots shrink until the swarm is no taller than its row.
+// 0 is always at the same place, so rows line up. Laid out once per group, since a card is drawn again when its logo loads.
+const swarms = {};
+function layout(key, vals, w, half, ext) {
+ if (swarms[key]) return swarms[key];
+ const v = [...vals].sort((a, b) => a - b), lo = Math.min(v[0], ext ? ext[0] : -1e-9), hi = Math.max(v[v.length - 1], ext ? ext[1] : 1e-9), zero = w * .45, k = Math.min(zero / -lo, (w - zero) / hi);
+ const ab = v.map(Math.abs).sort((a, b) => a - b), full = ab[Math.floor(.9 * (ab.length - 1))] || 1e-9;
+ let pts, r = half > 50 ? 5 : 3.6;
+ for (;; r *= .94) {
+  const g = r * 2.12; pts = []; let first = 0, top = 0;
+  for (const z of v) {
+   const x = zero + z * k;
+   while (first < pts.length && pts[first][0] <= x - g) first++;
+   const near = pts.slice(first), ys = [0];
+   for (const p of near) { const d = Math.sqrt(g * g - (p[0] - x) ** 2) + 1e-6; ys.push(p[1] + d, p[1] - d); }
+   ys.sort((a, b) => Math.abs(a) - Math.abs(b));
+   const y = ys.find(y => near.every(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 >= g * g - 1e-3));
+   pts.push([x, y]); top = Math.max(top, Math.abs(y));
+  }
+  if (top + r <= half || r < 1) break;
+ }
+ return swarms[key] = {pts, r, full, x: z => Math.max(0, Math.min(w, zero + z * k))};
+}
+// the group in light gray, the player in color, and his range as a black bar if he has one
+function swarm(key, vals, v, x0, y, w, half, size, range, ext) {
+ const L = layout(key, vals, w, half, ext);
+ cx.fillStyle = DOT;
+ for (const p of L.pts) { cx.beginPath(); cx.arc(x0 + p[0], y + p[1], L.r, 0, 7); cx.fill(); }
+ cx.strokeStyle = MUTE; cx.lineWidth = 1.5; cx.setLineDash([4, 5]); cx.beginPath(); cx.moveTo(x0 + w * .45, y - half - 4); cx.lineTo(x0 + w * .45, y + half + 4); cx.stroke(); cx.setLineDash([]);
+ if (range) { cx.strokeStyle = INK; cx.lineWidth = 7; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x0 + L.x(range[0]), y); cx.lineTo(x0 + L.x(range[1]), y); cx.stroke(); cx.lineCap = 'butt'; }
+ cx.beginPath(); cx.arc(x0 + L.x(v), y, size, 0, 7); cx.fillStyle = mix(v, L.full); cx.fill(); cx.strokeStyle = INK; cx.lineWidth = size > 12 ? 4 : 3; cx.stroke();
+ return L;
+}
+function draw(r) {
+ const VV = VIEWS[V], who = r.g === 'D' ? 'defensemen' : 'forwards', pool = D.filter(q => q.g === r.g && q.m >= 250);
+ frame({head: VV.head, name: r.n, tm: (r.t || '').split(', ').pop(),      // traded in the season: his latest team
+  team: r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown'),
+  info: `${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
+  warn: r.m < 250 && 'Pulled toward average because of limited ice time',
+  foot: `${VV.foot.replace('THRU', THRU)} Gray dots are the ${pool.length} ${who} with 250+ ${VV.w ? 'weighted ' : ''}5v5 min.`, by: 'nhl pbp and EDGE data | @fowleball15'});
+ const sw = (k, ...a) => swarm(`${V} ${r.g} ${k}`, pool.map(q => q[k]), r[k], ...a);
+ // net impact
+ text('Net impact through transition', 72, 340, '600 26px', MUTE);
+ const big = sg(r.x); text(big, 66, 470, '800 130px'); cx.font = '800 130px Inter'; const bw = cx.measureText(big).width;
+ text('xG/60', 84 + bw, 470, '600 34px', MUTE);
+ text(`${ord(r.tp)} percentile among ${who}`, 72, 518, '700 28px');
+ sw('x', 72, 610, 540, 58, 17);
+ text(sg(r.f, 3), 72, 734, '700 28px'); text("His team's xG, per 60", 72, 764, '500 21px', MUTE);
+ text(sg(r.a, 3), 342, 734, '700 28px'); text("Opponents' xG, per 60", 342, 764, '500 21px', MUTE);
+ // the four parts
+ const F = [['Exit offense', 'His team gets out', 'eo', 'eop'], ['Exit defense', 'Opponents stay pinned in', 'ed', 'edp'], ['Entry offense', 'His team gets in', 'no', 'nop'], ['Entry defense', 'Opponents stay out', 'nd', 'ndp']];
+ text('Percentile', 1528, 318, '500 20px', MUTE, 'right');
+ F.forEach(([lab, sub, k, pk], i) => {
+  const y = 372 + i * 104;
+  text(lab, 700, y - 2, '700 28px'); text(sub, 700, y + 26, '400 19px', MUTE);
+  sw(k, 966, y, 415, 42, 12);
+  text(ord(r[pk]), 1528, y + 12, '800 36px', INK, 'right');
+ });
+ text('Dashed lines mark an average player, and right is better in every row. The parts don\'t', 700, 758, '400 19px', MUTE);
+ text('add up to the net, which also counts how long teams stay in the zone.', 700, 783, '400 19px', MUTE);
 }
 function pick(r) {
- sel = r; draw(r); $('dname').textContent = r.n; $('png').style.display = 'none'; $('msg').textContent = '';
- document.querySelectorAll('tbody tr.sel').forEach(e => e.classList.remove('sel'));
- const tr = document.querySelector(`tbody tr[data-i="${r.i}"]`); if (tr) tr.classList.add('sel');
- try { history.replaceState(null, '', `#${V}-p${r.i}`); } catch (e) {}
- if (!$('dlg').open) $('dlg').showModal();
+ sel = r; openCard(r.n, () => draw(r), `#${V}-p${r.i}`, '');
+ const tr = document.querySelector(`#tb tr[data-i="${r.i}"]`); if (tr) tr.classList.add('sel');
 }
 function closeDlg() { $('dlg').close(); }
 
@@ -292,7 +337,7 @@ $('tb').addEventListener('click', e => { const tr = e.target.closest('tr'); if (
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
 $('close').addEventListener('click', closeDlg);
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
-$('dlg').addEventListener('close', () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} });
+$('dlg').addEventListener('close', () => { try { history.replaceState(null, '', backTo || location.pathname + location.search); } catch (e) {} });
 $('copy').addEventListener('click', () => {
  cv.toBlob(async b => {
   try { await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); $('msg').textContent = 'Copied. Paste it into a post.'; }
@@ -324,8 +369,9 @@ function fromHash() {
 }
 $('view').addEventListener('change', () => show($('view').value));
 head();
-Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30px Inter'), document.fonts.load('600 26px Inter'), document.fonts.load('500 22px Inter'), document.fonts.load('400 20px Inter')].map(p => p.catch(e => null)))
+fonts
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
+window.cardKit = {cx, INK, MUTE, POSN, ord, text, frame, swarm, mix, fonts, openCard};
 }
 </script>
 
@@ -343,20 +389,20 @@ Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('700 30p
 #gcount{margin-inline-start:auto;color:var(--mute);font-size:14px}
 table.gt{min-width:1130px}
 table.gt th,table.gt td{padding-inline:5px}
-table.gt tbody tr{cursor:default}
 td.rng{color:var(--mute)}
 </style>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sg = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d); };
+const sg = (v, d = 1) => { if (v == null || isNaN(v)) return '—'; const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d); };
 const lab = s => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 const COLS = [
  {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'gp', l:'GP'}, {k:'m', l:'Min'},
- {k:'r', l:'Rating (1,200 min)'}, {k:'lo', l:'90% range'}, {k:'ag', l:'Actual GAR'},
- {k:'evo', l:'5v5 O'}, {k:'evd', l:'5v5 D'}, {k:'pp', l:'PP'}, {k:'pk', l:'PK'}, {k:'fin', l:'Shooting'}, {k:'pl', l:'Playmaking'}, {k:'pen', l:'Penalties'}
+ {k:'r', l:'Current rating'}, {k:'lo', l:'90% range'}, {k:'ag', l:'GAR'},
+ {k:'aeo', l:'ES O'}, {k:'aed', l:'ES D'}, {k:'app', l:'PP'}, {k:'apk', l:'PK'}, {k:'af', l:'Shooting'}, {k:'apn', l:'Penalties'}, {k:'aot', l:'Other'}, {k:'arp', l:'Repl.'}
 ];
+const GP = ['aeo', 'aed', 'app', 'apk', 'af', 'apn', 'aot', 'arp'];       // the parts of GAR; they add up to ag
 let R = null, rows = [], sortK = 'r', sortDir = -1, pos = '', loading = null;
 function views(seasons) {
  const v = [];
@@ -367,12 +413,19 @@ function views(seasons) {
  return v;
 }
 let VIEWS = [];
+// the two headline columns say which seasons they cover
+function names(v) {
+ const last = v.s[v.s.length - 1], now = !R || last === R.reduce((m, r) => Math.max(m, r.s), 0);
+ return {r: now ? 'Current rating' : `${lab(last)} rating`, ag: v.id === 'all' ? `GAR since ${lab(v.s[0])}` : v.s.length > 1 ? `${v.s.length}-season GAR` : `${lab(last)} GAR`};
+}
 function head() {
  $('ghd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.l}</span></th>`).join('');
 }
 function build() {
  const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0];
  const want = new Set(v.s), team = $('gteam').value;
+ const nm = names(v); for (const c of COLS) if (nm[c.k]) c.l = nm[c.k];
+ head();
  const by = new Map(), teams = new Set();
  for (const r of R) {
   if (!want.has(r.s)) continue;
@@ -381,9 +434,10 @@ function build() {
   let share = 1, gp = r.gp;
   if (team) { const h = r.ts.find(t => t[0] === team); if (!h) continue; share = h[1]; gp = h[2]; }
   let a = by.get(r.i);
-  if (!a) { a = {i: r.i, n: r.n, p: r.p, last: 0, now: null, gp: 0, m: 0, ag: 0, tm: new Map()}; by.set(r.i, a); }
+  if (!a) { a = {i: r.i, n: r.n, p: r.p, last: 0, now: null, gp: 0, m: 0, ag: 0, tm: new Map()}; for (const k of GP) a[k] = 0; by.set(r.i, a); }
   const m = r.m * share;
   a.gp += gp; a.m += m; a.ag += r.ag * share;
+  for (const k of GP) a[k] += r[k] * share;
   for (const t of r.ts) a.tm.set(t[0], (a.tm.get(t[0]) || 0) + t[1] * r.m);
   if (r.s > a.last) { a.last = r.s; a.now = r; a.n = r.n; a.p = r.p; }
  }
@@ -395,7 +449,7 @@ function build() {
   i: a.i, n: a.n, p: a.p, gp: a.gp, m: Math.round(a.m),
   t: [...a.tm.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]).join(', '),
   r: a.now.b, lo: a.now.b - 1.645 * a.now.rsd, hi: a.now.b + 1.645 * a.now.rsd, ag: a.ag,
-  evo: a.now.r5o, evd: a.now.r5d, pp: a.now.rpp, pk: a.now.rpk, fin: a.now.rf, pl: a.now.rpl || 0, pen: a.now.rpn
+  ...Object.fromEntries(GP.map(k => [k, a[k]]))
  }));
  render();
 }
@@ -404,14 +458,92 @@ function render() {
  const view = rows.filter(r => (!qual || r.gp >= 20) && (!q || r.n.toLowerCase().includes(q)));
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  const cl = v => v >= 0 ? 'g' : 'b';
- $('gtb').innerHTML = view.map((r, i) => `<tr><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}">${sg(r.ag)}</td><td>${sg(r.evo)}</td><td>${sg(r.evd)}</td><td>${sg(r.pp)}</td><td>${sg(r.pk)}</td><td>${sg(r.fin)}</td><td>${sg(r.pl)}</td><td>${sg(r.pen)}</td></tr>`).join('')
-  || '<tr><td></td><td colspan="15">No skaters match.</td></tr>';
+ $('gtb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${esc(r.t || '—')}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td class="${cl(r.r)}"><strong>${sg(r.r)}</strong></td><td class="rng">${sg(r.lo)} to ${sg(r.hi)}</td><td class="${cl(r.ag)}"><strong>${sg(r.ag)}</strong></td>${GP.map(k => `<td>${sg(r[k])}</td>`).join('')}</tr>`).join('')
+  || '<tr><td></td><td colspan="16">No skaters match.</td></tr>';
  $('gcount').textContent = `${view.length.toLocaleString('en-US')} skaters`;
 }
+
+/* ---------- card ---------- */
+const K = window.cardKit, cx = K.cx;
+const PARTS = [['r5o', 'ES offense'], ['r5d', 'ES defense'], ['rpp', 'Power play'], ['rpk', 'Penalty kill'], ['rf', 'Shooting'], ['rpl', 'Playmaking'], ['rpn', 'Penalties']];
+const LINK = /^#gar-([a-z0-9]+)-p(\d+)$/;
+// the players a rating is compared with: his position that season, 20+ GP. In the first weeks of a season, before anyone has 20, everyone counts
+const pools = {};
+function group(s, g) {
+ if (pools[s + g]) return pools[s + g];
+ const all = R.filter(r => r.s === s && r.g === g), reg = all.filter(r => r.gp >= 20), early = reg.length < 50, pool = early ? all : reg;
+ const ab = pool.map(r => Math.abs(r.b)).sort((a, b) => a - b);
+ return pools[s + g] = {all, pool, early, full: ab[Math.floor(.9 * (ab.length - 1))] || 1e-9};
+}
+const pctile = (r, k) => { const {pool} = group(r.s, r.g); let b = 0, e = 0; for (const q of pool) { if (q[k] < r[k]) b++; else if (q[k] === r[k]) e++; } return Math.min(99, Math.max(1, 100 * (b + e / 2) / pool.length)); };
+function draw(v, all) {
+ const now = all[all.length - 1], D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0);
+ const sum = k => all.reduce((t, r) => t + r[k], 0), gp = sum('gp'), many = v.s.length > 1, text = K.text;
+ const {all: same, pool, early} = group(now.s, now.g), tl = now.ts.map(t => t[0]), who = D ? 'defensemen' : 'forwards';
+ K.frame({small: true, head: `${cur ? 'Current rating' : `${lab(now.s)} rating`} and GAR`, name: now.n, tm: cur ? tl[tl.length - 1] : tl[0],      // teams are in date order this season, by minutes in past ones
+  team: tl.join(', '), info: `${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(sum('m')).toLocaleString('en-US')} min`,
+  warn: now.gp < 20 && `Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`,
+  foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Gray dots are the ${pool.length} ${who}${early ? '' : ' with 20+ GP'} in ${lab(now.s)}. 1,200 min = 1,000 at even strength (ES), 100 PP and 100 PK.`, by: 'nhl pbp and shift data | @fowleball15'});
+ const sw = (k, ...a) => K.swarm(`gar ${now.s} ${now.g} ${k}`, pool.map(r => r[k]), now[k], ...a);
+ // rating
+ text(`${cur ? 'Current rating' : 'Rating'}, goals vs. average per 1,200 min`, 72, 240, '600 23px', K.MUTE);
+ const big = sg(now.b); text(big, 67, 342, '800 108px'); cx.font = '800 108px Inter'; const bw = cx.measureText(big).width;
+ text('goals', 82 + bw, 342, '600 30px', K.MUTE);
+ text(`${K.ord(pctile(now, 'b'))} percentile among ${who}`, 72, 384, '700 26px');
+ const lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
+ sw('b', 72, 450, 480, 44, 15, [lo, hi], [Math.min(...same.map(r => r.b - 1.645 * r.rsd)), Math.max(...same.map(r => r.b + 1.645 * r.rsd))]);
+ text(`${sg(lo)} to ${sg(hi)}`, 72, 532, '700 26px'); text('90% range (black bar)', 72, 558, '500 20px', K.MUTE);
+ text(sg(sum('ag')), 322, 532, '700 26px'); text(names(v).ag + (v.id === 'all' ? '' : ', vs. a call-up'), 322, 558, '500 20px', K.MUTE);
+ // parts of the rating; playmaking is rated for forwards only
+ const F = PARTS.filter(p => !(D && p[0] === 'rpl')), step = D ? 49 : 42;
+ text('Parts of the rating', 640, 240, '600 23px', K.MUTE); text('Goals', 1400, 240, '500 20px', K.MUTE, 'right'); text('Percentile', 1528, 240, '500 20px', K.MUTE, 'right');
+ F.forEach(([k, name], i) => {
+  const y = 276 + i * step;
+  text(name, 640, y + 9, '700 25px');
+  sw(k, 845, y, 460, step / 2 - 4, 10);
+  text(sg(now[k]), 1400, y + 9, '600 25px', K.INK, 'right'); text(K.ord(pctile(now, k)), 1528, y + 10, '800 29px', K.INK, 'right');
+ });
+ text('Dashed lines mark an average player. The parts add up to the rating, each on its own scale.', 640, 570, '400 19px', K.MUTE);
+ // career: his percentile at the end of every season, whatever seasons the table shows
+ const car = R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s), y0 = +String(car[0].s).slice(0, 4), yr = r => +String(r.s).slice(0, 4) - y0, n = yr(car[car.length - 1]);
+ const left = 132, wide = 1366, gap = n ? Math.min(230, wide / n) : 0, X = r => left + yr(r) * gap, Yp = p => 764 - 1.02 * p, few = car.some(r => r.gp < 20);
+ text(`Career: rating percentile among ${who} each season`, 72, 618, '600 23px', K.MUTE);
+ if (few) text('Hollow dots are seasons with fewer than 20 GP', 1528, 618, '400 19px', K.MUTE, 'right');
+ for (const p of [0, 50, 100]) { cx.strokeStyle = p === 50 ? K.MUTE : '#E3E6EA'; cx.lineWidth = 1.5; cx.setLineDash(p === 50 ? [4, 5] : []); cx.beginPath(); cx.moveTo(108, Yp(p)); cx.lineTo(1528, Yp(p)); cx.stroke(); text(p, 98, Yp(p) + 6, '500 18px', K.MUTE, 'right'); }
+ cx.setLineDash([]);
+ cx.strokeStyle = '#B4BAC2'; cx.lineWidth = 3;
+ car.forEach((r, i) => { if (i && yr(r) - yr(car[i - 1]) === 1) { cx.beginPath(); cx.moveTo(X(car[i - 1]), Yp(pctile(car[i - 1], 'b'))); cx.lineTo(X(r), Yp(pctile(r, 'b'))); cx.stroke(); } });
+ for (const r of car) {
+  const p = pctile(r, 'b'), me = r === now, x = X(r), y = Yp(p);
+  cx.beginPath(); cx.arc(x, y, me ? 12 : 9, 0, 7); cx.fillStyle = r.gp < 20 ? '#FFFFFF' : K.mix(r.b, group(r.s, r.g).full); cx.fill(); cx.strokeStyle = me ? K.INK : K.MUTE; cx.lineWidth = me ? 3.5 : 1.5; cx.stroke();
+  const ly = p < 72 ? y - 17 : y + 31, f = me ? '800 20px' : '600 19px';
+  cx.font = `${f} Inter`; cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 7; cx.strokeText(Math.round(p), x, ly);      // so lines don't run through the number
+  text(Math.round(p), x, ly, f, K.INK, 'center');
+  text(lab(r.s).slice(2), x, 794, me ? '700 18px' : '500 18px', me ? K.INK : K.MUTE, 'center');
+ }
+}
+// the card always covers all of a player's teams, even when the table is filtered to one
+function pick(id) {
+ const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0], want = new Set(v.s);
+ const all = R.filter(r => r.i === id && want.has(r.s)).sort((a, b) => a.s - b.s);
+ if (!all.length) return;
+ K.openCard(all[all.length - 1].n, () => draw(v, all), `#gar-${v.id}-p${id}`, '#gar');
+ const tr = document.querySelector(`#gtb tr[data-i="${id}"]`); if (tr) tr.classList.add('sel');
+}
+async function fromLink(m) {
+ page('gar'); await Promise.all([ensure(), K.fonts]);
+ if (!R) return;
+ if (VIEWS.some(v => v.id === m[1])) { $('gview').value = m[1]; build(); }
+ pick(+m[2]);
+}
+$('gtb').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) pick(+tr.dataset.i); });
+
 async function ensure() {
  if (R) return;
  if (!loading) loading = fetch('data_gar.json', {cache: 'no-store'}).then(r => r.json());
- try { R = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="15">The GAR data did not load.</td></tr>'; return; }
+ let got; try { got = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="16">The GAR data did not load.</td></tr>'; return; }
+ if (R) return;
+ R = got;
  const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
  VIEWS = views(seasons);
  $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
@@ -429,9 +561,10 @@ $('ghd').addEventListener('click', e => { const th = e.target.closest('th'); if 
 ['gq', 'gqual'].forEach(id => $(id).addEventListener('input', render));
 ['gview', 'gteam'].forEach(id => $(id).addEventListener('change', build));
 document.querySelectorAll('.seg2 button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg2 button').forEach(x => x.setAttribute('aria-pressed', x === b)); build(); }));
-addEventListener('hashchange', () => { if (location.hash === '#gar') page('gar'); else if (/^#(?:[a-z0-9]+-)?p\d+$/.test(location.hash)) page('trans'); });
+addEventListener('hashchange', () => { const m = location.hash.match(LINK); if (m) fromLink(m); else if (location.hash === '#gar') page('gar'); else if (/^#(?:[a-z0-9]+-)?p\d+$/.test(location.hash)) page('trans'); });
 head();
-if (location.hash === '#gar') page('gar');
+const m0 = location.hash.match(LINK);
+if (m0) fromLink(m0); else if (location.hash === '#gar') page('gar');
 }
 </script>
 
