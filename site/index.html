@@ -435,7 +435,7 @@ $('view').addEventListener('change', () => show($('view').value));
 head();
 fonts
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
-window.cardKit = {cx, INK, MUTE, POSN, ord, text, frame, line, dot, speck, pack, career, teamColor, mix, fonts, openCard};
+window.cardKit = {quant, wide, cx, INK, MUTE, POSN, ord, text, frame, line, dot, speck, pack, career, teamColor, mix, fonts, openCard};
 }
 </script>
 
@@ -565,17 +565,43 @@ function swarms(now, parts, {D, pool, tc}, {x0, gap, dia, cap, size, min}) {
 const byYear = (now, k, o) => K.career({few: '20 GP', fmt: x => sg(x, 0), ...o,
  pts: R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s).map(r => ({y: Math.floor(r.s / 1e4), v: r[k], p: pctile(r, k), few: r.gp < 20, me: r === now, fill: K.mix(r[k], group(r.s, r.g).by[k].full)})),
  league: y => { const s = y * 1e4 + y + 1; return R.some(r => r.s === s) ? group(s, now.g).by[k].order : null; }});
+// one part in one season, among the players he is compared with: the spread, the middle half and the value that gets full color
+const spreads = {};
+function spread(r, k) {
+ const key = r.s + r.g + k;
+ if (!spreads[key]) { const v = group(r.s, r.g).pool.map(q => q[k]).sort((a, b) => a - b), ab = v.map(Math.abs).sort((a, b) => a - b); spreads[key] = {sd: Math.sqrt(v.reduce((t, x) => t + x * x, 0) / v.length) || 1e-9, q1: K.quant(v, .25), q3: K.quant(v, .75), full: ab[Math.floor(.9 * (ab.length - 1))] || 1e-9}; }
+ return spreads[key];
+}
+// a small career chart for each part of the rating, up to the season shown. Heights are standard deviations from average (cut at 4.5), on one scale
+// for the whole card that is as tall as his best and worst parts need
+function trends(now, parts, tc) {
+ const text = K.text, yrs = R.filter(r => r.i === now.i && r.s <= now.s).sort((a, b) => a.s - b.s), Yr = r => Math.floor(r.s / 1e4), y0 = Yr(yrs[0]), yn = Yr(now), sl = y => `${String(y).slice(2)}-${String(y + 1).slice(2)}`;
+ const z = (v, r, k) => Math.max(-4.5, Math.min(4.5, v / spread(r, k).sd)), vs = parts.flatMap(([k]) => yrs.flatMap(r => [z(r[k], r, k), z(spread(r, k).q1, r, k), z(spread(r, k).q3, r, k)])), low = Math.min(-1.2, ...vs), high = Math.max(1.2, ...vs);
+ // seven parts: three on top and four below, so both rows fill the width
+ const seven = parts.length > 6, list = seven ? ['r5o', 'r5d', 'rf', 'rpl', 'rpp', 'rpk', 'rpn'].map(k => parts.find(p => p[0] === k)) : parts, mid = yrs.find(r => Yr(r) === Math.round((y0 + yn) / 2));
+ list.forEach(([k, name], i) => {
+  const n = seven && i > 2 ? 4 : 3, w = (828 - 22 * (n - 1)) / n, x = 700 + (i < 3 ? i : i - 3) * (w + 22), y = i < 3 ? 92 : 454, pc = K.ord(pctile(now, k)), big = `900 ${n === 3 ? 44 : 40}px`;
+  text(name, x, y + 18, '700 21px'); text(pc, x, y + 62, big); text(`${sg(now[k])} goals`, x + K.wide(pc, big) + 8, y + 62, `500 ${n === 3 ? 18 : 17}px`, K.MUTE);
+  const x0 = x + 12, x1 = x + w - 14, X = r => yn > y0 ? x0 + (Yr(r) - y0) / (yn - y0) * (x1 - x0) : x1, Y = u => y + 310 - (u - low) / (high - low) * 224, dot = yn - y0 > 11 ? (n === 3 ? 5.4 : 4.6) : 6;
+  const band = [[x, yrs[0]], ...yrs.slice(1, -1).map(r => [X(r), r]), [x + w, now]];
+  cx.fillStyle = 'rgba(124,135,148,.17)'; cx.beginPath(); for (const [u, r] of band) cx.lineTo(u, Y(z(spread(r, k).q3, r, k))); for (const [u, r] of band.reverse()) cx.lineTo(u, Y(z(spread(r, k).q1, r, k))); cx.closePath(); cx.fill();
+  K.line(x, Y(0), x + w, Y(0), tc, 2);
+  yrs.forEach((r, j) => { const q = yrs[j - 1]; if (q) K.line(X(q), Y(z(q[k], q, k)), X(r), Y(z(r[k], r, k)), K.INK, 2.6, Yr(r) - Yr(q) > 1 && [3, 7]); });
+  yrs.forEach(r => K.dot(X(r), Y(z(r[k], r, k)), r === now ? dot + 4 : dot, r.gp < 20 ? '#A9B0B9' : K.mix(r[k], spread(r, k).full), r === now ? 3.2 : 1.8, r === now ? 2 : 0));
+  if (yn > y0) text(sl(y0), x, y + 338, '500 16px', K.MUTE); if (yn - y0 > 5 && mid) text(sl(Yr(mid)), X(mid), y + 338, '500 16px', K.MUTE, 'center'); text(sl(yn), x + w, y + 338, '700 16px', K.INK, 'right');
+ });
+}
 function drawRating(v, all) {
  const now = all[all.length - 1], f = facts(now), {D, cur, tm, tc, who} = f, sum = k => all.reduce((t, r) => t + r[k], 0), many = v.s.length > 1, nm = names(v), lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
  K.frame({name: now.n, tm, info: f.info(sum('gp'), sum('m')),
   warn: now.gp < 20 && `Only ${now.gp} GP in ${lab(now.s)}, so the rating leans on earlier expectations`,
   big: sg(now.b), unit: `${nm.r}, goals vs. average per 1,200 min`, pct: `${K.ord(pctile(now, 'b'))} percentile among ${who}`,
   stats: [[`${sg(lo)} to ${sg(hi)}`, '90% range (black line)'], [sg(sum('ag')), nm.ag]],
-  right: [cur ? 'Parts of his current rating' : `Parts of his ${lab(now.s)} rating`, `They add up to ${sg(now.b)}. Not season GAR.`],
-  note: `${f.dots} The rating is vs. average and counts past seasons. GAR is ${v.id === 'all' ? `his total since ${lab(v.s[0])}` : many ? `his total for ${v.s.length} seasons` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
+  right: [`Parts of his ${cur ? 'current' : lab(now.s)} rating, over his career`, 'Big number: percentile now. Each dot is a season.'.replace('now', cur ? 'now' : 'that season')],
+  note: `Team-color line: average. Gray band: the middle half of the league. The rating is vs. average and counts past seasons. GAR is ${v.id === 'all' ? `his total since ${lab(v.s[0])}` : many ? `his total for ${v.s.length} seasons` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
   foot: `${f.foot} 1,200 min = 1,000 even strength (ES), 100 PP, 100 PK.`, by: f.by});
  // playmaking is rated for forwards only
- swarms(now, PARTS.filter(p => !(D && p[0] === 'rpl')), f, D ? {x0: 770, gap: 143, dia: 8.6, cap: 64, size: 20} : {x0: 752, gap: 122, dia: 7, cap: 55, size: 20});
+ trends(now, PARTS.filter(p => !(D && p[0] === 'rpl')), f.tc);
  byYear(now, 'b', {title: 'Career: rating by season', step: 5, tc, range: [lo, hi]});
 }
 // GAR for one season: the latest one he played among those the table shows
