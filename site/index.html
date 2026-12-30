@@ -27,6 +27,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);column-g
 .sw svg{display:block;width:100%;height:auto;overflow:visible}
 .sw .avg{stroke:light-dark(var(--tc),color-mix(in srgb,var(--tc) 65%,#FFFFFF))}
 .sw text{font:500 13px Figtree,sans-serif;fill:var(--mute)}
+.sw text.num{font-size:46px;font-weight:900;fill:var(--ink);letter-spacing:-.01em}
 .sw text.who{font-size:17px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
 .bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}
 input[type=search],select{font-size:16px;font-weight:600;color:var(--ink);background-color:var(--alt);border:0;border-radius:99px;padding:0 16px;height:42px}
@@ -50,7 +51,7 @@ label.chk input{width:17px;height:17px;accent-color:var(--good)}
   <p class="info">Every NHL skater &nbsp;·&nbsp; 5-on-5 &nbsp;·&nbsp; Through <span id="thru">Dec. 13, 2026</span></p>
   <p class="sub">These ratings estimate how much each skater helps his team spend more time in the offensive zone than its opponents, measured in expected goals (xG). The NHL doesn't publish zone exits or entries, so a model estimates them from recorded events and line changes. It isn't perfect, but the ratings hold up pretty well from one season to the next. Click a player for a shareable card, or <a href="transition-methodology.html">read how it works</a>.</p>
  </div>
- <figure class="sw"><svg id="sw" viewBox="0 0 500 190" role="img" aria-label="Every skater in this view by net xG per 60, as gray dots"></svg></figure>
+ <figure class="sw"><svg id="sw" viewBox="35 0 430 258" role="img" aria-label="Every skater in this view by net xG per 60, as gray dots"></svg></figure>
  <div class="bar">
   <select id="view" aria-label="Seasons"><option value="cur">3 seasons: 2024-25 to now</option><option value="w2326">3 seasons: 2023-24 to 2025-26</option><option value="2627">2026-27 only (to date)</option><option value="2526">2025-26 only</option><option value="2425">2024-25 only</option><option value="2324">2023-24 only</option></select>
   <input type="search" id="q" placeholder="Search players" aria-label="Search players">
@@ -284,6 +285,28 @@ function swarm(el, all, lit, label, fmt) {
  el.innerHTML = `${h}<text x="0" y="184">worse</text><text x="${X(0)}" y="184" text-anchor="middle">average</text><text x="${W}" y="184" text-anchor="end">better</text>`;
  el.setAttribute('aria-label', `${all.length} skaters by ${label}, as dots${one ? `, with ${one[0].n} highlighted` : ''}`);
 }
+// the same picture as a speedometer, as on the transition cards: the group stacked around the rim, and a needle to the one in color
+function speedo(el, all, lit, label, fmt, title) {
+ if (!all.length) { el.innerHTML = ''; return; }
+ const sd = Math.sqrt(all.reduce((t, q) => t + q.v * q.v, 0) / all.length) || 1e-9, x0 = 250, y0 = 214, R = 128, cap = 80, U = v => Math.max(-3, Math.min(3, v / sd)) * R * Math.PI / 6;
+ const at = (u, d) => [x0 + d * Math.sin(u / R), y0 - d * Math.cos(u / R)].map(z => +z.toFixed(1)), us = all.map(q => U(q.v));
+ let {d, out} = laid.get(all) || {d: 7};
+ for (; !out; d *= .95) {
+  const bins = {}; let far = 0;
+  const got = all.map((q, i) => {
+   const u = us[i], b = Math.floor(u / d), near = [b - 1, b, b + 1].flatMap(k => bins[k] || []).filter(p => Math.abs(p[0] - u) < d);
+   const y = [0, ...near.map(p => p[1] + Math.sqrt(d * d - (p[0] - u) ** 2) + .01)].sort((a, z) => a - z).find(y => near.every(p => (p[0] - u) ** 2 + (p[1] - y) ** 2 >= d * d - .01));
+   (bins[b] = bins[b] || []).push([u, y]); far = Math.max(far, y); return [q, u, y];
+  });
+  if (far <= cap || d < 2.6) { out = got.map(([q, u, y]) => [q, ...at(u, R + d / 2 + 4 + (far > cap ? y * cap / far : y))]); laid.set(all, {d, out}); break; }
+ }
+ const r = d / 2 - .3, on = out.filter(([q]) => lit.has(q.i)), one = on.length === 1 && on[0][0], tone = q => `class="${tint(q.v, q.full)}" fill="color-mix(in srgb, var(--c) var(--t), var(--bg))" stroke="var(--ink)"`, seg = (a, b) => `x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke-linecap="round"`;
+ let h = `<path fill="none" stroke="var(--ink)" stroke-width="3" d="M${x0 - R} ${y0}A${R} ${R} 0 0 1 ${x0 + R} ${y0}"/><path fill="var(--dot)" d="${out.filter(([q]) => !lit.has(q.i)).map(([, x, y]) => `M${(x - r).toFixed(1)} ${y}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`).join('')}"/><line class="avg" stroke-width="5" ${seg(at(0, R - 18), at(0, R + 5))}/>`;
+ if (one) { const u = U(one.v), [x, y] = at(u, R); h += `<line stroke="var(--ink)" stroke-width="6" ${seg(at(u, R * .6), [x, y])}/><circle cx="${x}" cy="${y}" r="17" fill="var(--bg)"/><circle ${tone(one)} stroke-width="3.5" cx="${x}" cy="${y}" r="14"/>`; }
+ else for (const [q, x, y] of on) h += `<circle ${tone(q)} stroke-width="2" cx="${x}" cy="${y}" r="6"/>`;
+ el.innerHTML = `${h}<text class="num" x="${x0}" y="${y0 - 6}" text-anchor="middle">${one ? fmt(one.v) : esc(on.length && title || '')}</text><text class="who" x="${x0}" y="${y0 + 26}" text-anchor="middle">${one ? esc(one.n) : `${on.length} skater${on.length === 1 ? '' : 's'}`}</text><text x="${x0 - R}" y="${y0 + 38}" text-anchor="middle">worse</text><text x="${x0 + R}" y="${y0 + 38}" text-anchor="middle">better</text>`;
+ el.setAttribute('aria-label', `${all.length} skaters by ${label}, as dots around a dial${one ? `, with the needle on ${one.n}` : ''}`);
+}
 // who is in color: the row the pointer is on, else the players a team or name filter leaves, else the best one
 const lights = (all, shown, filtered, hover) => new Set(hover ? [hover] : filtered ? shown.map(q => q.i) : [all.reduce((a, q) => q.v > a.v ? q : a, all[0] || {}).i]);
 function hovering(body, paint) {
@@ -292,7 +315,7 @@ function hovering(body, paint) {
 }
 const barColor = t => document.documentElement.style.setProperty('--tc', TEAM[t] || '');
 let pool1 = [], fulls = {};
-function paintSwarm(hover) { const t = $('team').value; swarm($('sw'), pool1, lights(pool1, view.map(r => ({i: r.i})), t || $('q').value.trim(), hover), 'net xG per 60', sg); }
+function paintSwarm(hover) { const t = $('team').value; speedo($('sw'), pool1, lights(pool1, view.map(r => ({i: r.i})), t || $('q').value.trim(), hover), 'net xG per 60', sg, t); }
 
 function head() {
  $('hd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.l}</span></th>`).join('');
@@ -506,6 +529,7 @@ window.cardKit = {quant, wide, cx, INK, MUTE, POSN, ord, text, frame, line, dot,
 .sheet table.gt th,.sheet table.gt td{padding-inline:3px}
 .sheet table.gt td:first-child{width:36px}
 .sheet .gt td.nm{padding-inline-end:10px}
+.sheet .gt th:nth-child(9),.sheet .gt td:nth-child(9){padding-inline-start:30px}
 .gt td:nth-child(n+10){font-size:14.5px}
 .sheet .gt th{height:48px;font-size:13px;line-height:1.2;vertical-align:bottom;padding-bottom:7px}
 .gt td.nm{max-width:190px;overflow:hidden;text-overflow:ellipsis}
