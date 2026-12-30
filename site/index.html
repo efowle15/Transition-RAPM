@@ -35,7 +35,28 @@ input[type=search]{flex:1 1 200px;max-width:300px;font-weight:500}
 input[type=search]::placeholder{color:var(--mute);opacity:1}
 select{flex:0 1 150px;appearance:none;padding-inline-end:34px;cursor:pointer;text-overflow:ellipsis;background-repeat:no-repeat;background-position:right 15px center;background-size:11px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23808893' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 option{background:var(--bg);color:var(--ink)}
-#view,#gview{flex:0 1 270px;font-weight:700}
+#view{flex:0 1 270px;font-weight:700}
+.pick{position:relative;margin:0;color:inherit;font-size:16px}
+.pick summary{display:flex;align-items:center;gap:12px;height:42px;padding:0 16px;border-radius:99px;background:var(--alt);color:var(--ink);font-weight:700;list-style:none;white-space:nowrap}
+.pick summary::-webkit-details-marker{display:none}
+.pick summary span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.pick summary::after{content:'';flex:none;width:7px;height:7px;border:solid #808893;border-width:0 2.2px 2.2px 0;transform:translateY(-2px) rotate(45deg)}
+.pick[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.pan{position:absolute;z-index:10;top:48px;left:0;width:min(396px,calc(100vw - 32px));padding:14px;border-radius:18px;background:var(--bg);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:min(430px,56vh);overflow:auto;padding:2px}
+.opts label{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;height:38px;border-radius:12px;background:var(--alt);font-size:15px;font-weight:600;cursor:pointer;user-select:none}
+.opts input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.opts img{width:22px;height:20px;object-fit:contain}
+.opts label:hover{background:var(--line)}
+.opts label:has(:checked){background:var(--sel);box-shadow:inset 0 0 0 2px var(--good);font-weight:800}
+.opts label:has(:focus-visible){outline:2px solid var(--good);outline-offset:1px}
+.pan p{margin:10px 2px 0;color:var(--mute);font-size:14px}
+.pan .acts{justify-content:space-between}
+.pan .acts .btn:not(.pri){border-color:transparent;background:var(--alt)}
+@media (hover:none){.kb{display:none}}
+.btn:disabled{opacity:.35;cursor:default}
+#gview{flex:0 1 auto}#gteam{flex:0 1 auto}
+#gview summary{min-width:150px;max-width:290px}#gteam summary{min-width:130px;max-width:230px}
 .seg,.seg2{display:inline-flex;background:var(--alt);border-radius:99px;padding:3px}
 .seg button,.seg2 button{font-size:15px;font-weight:600;color:var(--mute);background:none;border:0;border-radius:99px;padding:0 15px;height:36px;cursor:pointer}
 .seg button[aria-pressed=true],.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
@@ -43,7 +64,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:15
 label.chk input{width:17px;height:17px;accent-color:var(--good)}
 #count,#gcount{margin-inline-start:auto;color:var(--mute);font-size:15px}
 @media (max-width:900px){header{grid-template-columns:minmax(0,1fr)}.sw{margin-top:18px;max-width:500px}}
-@media (max-width:520px){header{padding-top:22px}#view,#gview,input[type=search]{flex:1 1 100%;max-width:none}#team,#gteam{flex:1 1 90px}.seg button,.seg2 button{padding:0 12px}.info{font-size:14.5px}.sw text{font-size:18px}.sw text.who{font-size:21px}}
+@media (max-width:520px){header{padding-top:22px}#view,#gview,input[type=search]{flex:1 1 100%;max-width:none}#gview summary,#gteam summary{max-width:none}#team,#gteam{flex:1 1 90px}.seg button,.seg2 button{padding:0 12px}.info{font-size:14.5px}.sw text{font-size:18px}.sw text.who{font-size:21px}}
 </style>
 <header class="wrap">
  <div>
@@ -123,13 +144,20 @@ td.off img{opacity:.4}
  <div>
   <h1>Ratings and GAR</h1>
   <p class="info">Every NHL skater &nbsp;·&nbsp; Since 2007-08 &nbsp;·&nbsp; Through <span id="gthru">Dec. 20, 2026</span></p>
-  <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. GAR (goals above replacement) adds up what he has done this season, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. Click a player for shareable cards of both, or <a href="gar-methodology.html">read how it works</a>.</p>
+  <p class="sub">The rating estimates how good each skater is now, in goals above or below an average player at his position. GAR (goals above replacement) adds up what he has done over the seasons you pick, compared with an AHL call-up playing the same minutes. If you're wondering who will be good next year, I'd go with the rating. Click a player for shareable cards of both, or <a href="gar-methodology.html">read how it works</a>.</p>
  </div>
  <figure class="sw"><svg id="gsw" viewBox="0 0 500 190" role="img" aria-label="Every skater in this view by rating, as gray dots"></svg></figure>
  <div class="bar">
-  <select id="gview" aria-label="Seasons"></select>
+  <details class="pick" id="gview"><summary aria-label="Seasons"><span>Seasons</span></summary>
+   <div class="pan"><div class="opts" role="group" aria-label="Seasons"></div><p>Pick any seasons.<span class="kb"> Shift-click picks everything in between.</span></p>
+    <div class="acts"><span><button type="button" class="btn" data-set="all">All</button> <button type="button" class="btn" data-set="none">Clear</button></span><button type="button" class="btn pri go">Filter</button></div></div>
+  </details>
+  <details class="pick" id="gteam"><summary aria-label="Teams"><span>All teams</span></summary>
+   <div class="pan"><div class="opts" role="group" aria-label="Teams"></div><p>Pick one or more teams, or none for all of them.</p>
+    <div class="acts"><button type="button" class="btn" data-set="none">All teams</button><button type="button" class="btn pri go">Filter</button></div></div>
+  </details>
+  <button type="button" class="btn pri go" id="ggo">Filter</button>
   <input type="search" id="gq" placeholder="Search players" aria-label="Search players">
-  <select id="gteam" aria-label="Team"><option value="">All teams</option></select>
   <div class="seg2" role="group" aria-label="Position">
    <button aria-pressed="true" data-p="">All</button><button aria-pressed="false" data-p="F">Forwards</button><button aria-pressed="false" data-p="D">Defense</button>
   </div>
@@ -148,13 +176,13 @@ td.off img{opacity:.4}
   <dl>
    <div><dt>Current rating</dt><dd>Goals above average per 1,200 minutes, or how many more goals he'd be worth than an average forward or defenseman over 1,000 minutes at even strength, 100 on the power play and 100 on the penalty kill. It combines this season's results with what the model expected from him beforehand.</dd></div>
    <div><dt>90% range</dt><dd>The model is 90% confident that his true rating is within the black bar. The dot is his rating and the tick is an average player. Hover over it for the numbers.</dd></div>
-   <div><dt>GAR</dt><dd>How many goals above replacement he has added in the minutes he has played, based only on that season's results. It includes luck and grows with ice time.</dd></div>
+   <div><dt>GAR</dt><dd>How many goals above replacement he has added in the minutes he has played, based only on results in the seasons you pick. It includes luck and grows with ice time.</dd></div>
    <div><dt>Parts of GAR</dt><dd>The columns after GAR add up to it. All but the last are goals compared with an average player at his position. Green is above average and purple is below.</dd></div>
    <div><dt>ES O and ES D</dt><dd>Even strength: 5v5, 4v4 and 3v3. ES O is what he adds to his team's scoring chances and ES D is what he takes away from the opponent's, so a plus is good in both.</dd></div>
    <div><dt>Playmaking</dt><dd>How much a forward's passing helps his teammates finish their chances, based on his primary assists. That credit comes out of the shooters' numbers, so no goal is counted twice. Defensemen get 0.</dd></div>
    <div><dt>Other</dt><dd>Play with a goalie pulled and shorthanded offense.</dd></div>
    <div><dt>Repl.</dt><dd>How much better an average player would have been than a replacement-level one in the same minutes. Replacement level is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</dd></div>
-   <div><dt>Seasons and teams</dt><dd>A past season shows the rating from the end of that season. With several seasons, the rating comes from a player's most recent one, and GAR and its parts are totals. If you pick a team, a traded player's GAR is split by minutes and his rating stays the same.</dd></div>
+   <div><dt>Seasons and teams</dt><dd>Pick any seasons and teams, then press Filter. With several seasons, GAR and its parts are totals, and the rating is from the end of the latest one he played. If you pick teams, you get only what he did for them. A traded player's GAR is split by his minutes with each team that season, but his rating and his cards cover the whole season.</dd></div>
   </dl>
   <p>The site updates nightly, using NHL play-by-play and shift charts since 2007-08. The first two seasons use a simpler xG model.</p>
  </div>
@@ -372,7 +400,7 @@ function frame({name, tm, info, head, warn, tag, big, unit, pct, stats, right, n
  text(big, 66, 304, '900 138px'); text(unit, 74, 341, '500 21px', MUTE); text(pct, 74, 385, '800 29px');
  stats.forEach(([v, l], i) => { text(v, 74 + i * 276, 436, '800 26px'); text(l, 74 + i * 276, 461, '500 19px', MUTE); });
  text(right[0], 1528, 40, '700 21px', INK, 'right'); text(right[1], 1528, 66, '500 18px', MUTE, 'right');
- text(note, 72, 850, '600 18px'); text(foot, 72, 876, '400 18px', MUTE); text(by, 1528, 876, '600 18px', INK, 'right');
+ fit(note, 72, 850, 1456, 18, 600); text(foot, 72, 876, '400 18px', MUTE); text(by, 1528, 876, '600 18px', INK, 'right');
 }
 const quant = (a, p) => { const x = p * (a.length - 1), i = Math.floor(x); return a[i] + (a[Math.min(i + 1, a.length - 1)] - a[i]) * (x - i); };
 // One dot per season joined by a line, over the league that season (darker gray where more players are).
@@ -527,13 +555,13 @@ window.cardKit = {quant, wide, cx, INK, MUTE, POSN, ord, text, frame, line, dot,
 <style>
 .sheet table.gt{min-width:1100px}
 .sheet table.gt th,.sheet table.gt td{padding-inline:3px}
-.sheet table.gt td:first-child{width:36px}
-.sheet .gt td.nm{padding-inline-end:10px}
-.sheet .gt th:nth-child(9),.sheet .gt td:nth-child(9){padding-inline-start:30px}
+.sheet table.gt td:first-child{width:32px}
+.sheet .gt td.nm{padding-inline-end:4px}
+.sheet .gt th:nth-child(9),.sheet .gt td:nth-child(9){padding-inline-start:14px}
 .gt td:nth-child(n+10){font-size:14.5px}
 .sheet .gt th{height:48px;font-size:13px;line-height:1.2;vertical-align:bottom;padding-bottom:7px}
 .gt td.nm{max-width:190px;overflow:hidden;text-overflow:ellipsis}
-.gt .c{display:inline-block;min-width:43px;padding:0 5px;line-height:25px;border-radius:99px;background:color-mix(in srgb,var(--c) var(--t),transparent)}
+.gt .c{display:inline-block;min-width:42px;padding:0 3px;line-height:25px;border-radius:99px;background:color-mix(in srgb,var(--c) var(--t),transparent)}
 .gt td:last-child{color:var(--mute)}
 </style>
 <script>
@@ -550,30 +578,38 @@ const COLS = [
 const GP = ['aeo', 'aed', 'app', 'apk', 'af', 'apl', 'apn', 'aot', 'arp'];       // the parts of GAR; they add up to ag
 const K = window.cardKit;
 let R = null, rows = [], everyone = [], view = [], scale = {}, sortK = 'r', sortDir = -1, pos = '', loading = null;
-function views(seasons) {
- const v = [];
- const s3 = seasons.slice(-3);
- v.push({id: 'w3', label: `3 seasons: ${lab(s3[0])} to now`, s: s3});
- v.push({id: 'all', label: `Career: ${lab(seasons[0])} to now`, s: seasons});
- for (const s of [...seasons].reverse()) v.push({id: String(s), label: `${lab(s)} only${s === seasons[seasons.length - 1] ? ' (to date)' : ''}`, s: [s]});
- return v;
+// what the table shows: v is the seasons, tms the teams (none means all). The panels' checkboxes only take effect with Filter
+let ALL = [], v = null, tms = [];
+const year = s => Math.floor(s / 1e4);
+// seasons in words, with neighbors joined: 2013-14 to 2019-20, or 2014-15, 2016-17
+function span(list) {
+ const runs = []; for (const s of list) { const l = runs[runs.length - 1]; if (l && year(s) - year(l[1]) === 1) l[1] = s; else runs.push([s, s]); }
+ const w = runs.map(([a, b]) => a === b ? lab(a) : `${lab(a)} to ${lab(b)}`);
+ return w.length > 3 ? `${list.length} seasons` : w.join(', ');
 }
-let VIEWS = [];
+// the id is for card links: all, one season as 20262027, or first years as 2014_2016_2018. w3 is an old view that is still in shared links
+const choose = s => ({s, id: s.length === ALL.length ? 'all' : s.length === 1 ? String(s[0]) : s.map(year).join('_')});
+function fromId(id) {
+ if (id === 'all') return ALL;
+ if (id === 'w3') return ALL.slice(-3);
+ const want = id.split('_'); return ALL.filter(s => want.includes(String(s)) || want.includes(String(year(s))));
+}
 // the two headline columns say which seasons they cover
 function names(v) {
- const last = v.s[v.s.length - 1], now = !R || last === R.reduce((m, r) => Math.max(m, r.s), 0);
- return {r: now ? 'Current rating' : `${lab(last)} rating`, ag: v.id === 'all' ? `GAR since ${lab(v.s[0])}` : v.s.length > 1 ? `${v.s.length}-season GAR` : `${lab(last)} GAR`};
+ const last = v.s[v.s.length - 1], now = last === ALL[ALL.length - 1];
+ return {r: v.s.length > 1 ? 'Latest rating' : now ? 'Current rating' : `${lab(last)} rating`, ag: garName(v.s)};
 }
+const garName = s => s.length === ALL.length ? `GAR since ${lab(s[0])}` : s.length > 1 ? `${s.length}-season GAR` : `${lab(s[0])} GAR`;
 function head() {
  $('ghd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.k === 'ag' ? c.l.replace(/ (?=\S*$)/, '<br>') : c.l.replace(' rating', '<br>rating')}</span></th>`).join('');
 }
-// one row per player over the seasons in want, or his share of them with one team
-function collect(want, team) {
+// one row per player over the seasons in want, or his share of them with the teams picked
+function collect(want, picked) {
  const by = new Map(), latest = R.reduce((m, r) => Math.max(m, r.s), 0);
  for (const r of R) {
   if (!want.has(r.s)) continue;
   let share = 1, gp = r.gp;
-  if (team) { const h = r.ts.find(t => t[0] === team); if (!h) continue; share = h[1]; gp = h[2]; }
+  if (picked.length) { const h = r.ts.filter(t => picked.includes(t[0])); if (!h.length) continue; if (h.length < r.ts.length) { share = h.reduce((t, x) => t + x[1], 0); gp = h.reduce((t, x) => t + x[2], 0); } }
   let a = by.get(r.i);
   if (!a) { a = {i: r.i, n: r.n, p: r.p, last: 0, now: null, gp: 0, m: 0, ag: 0, tm: new Map()}; for (const k of GP) a[k] = 0; by.set(r.i, a); }
   a.gp += gp; a.m += r.m * share; a.ag += r.ag * share;
@@ -583,26 +619,21 @@ function collect(want, team) {
  }
  return [...by.values()].filter(a => a.m > 0).map(a => {
   const t = [...a.tm.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]), ts = a.now.ts.map(x => x[0]);
-  return {i: a.i, n: a.n, p: a.p, g: a.now.g, gp: a.gp, m: Math.round(a.m), t: t.join(', '), tl: t, tm: team || (a.last === latest ? ts[ts.length - 1] : ts[0]),
+  return {i: a.i, n: a.n, p: a.p, g: a.now.g, gp: a.gp, m: Math.round(a.m), t: t.join(', '), tl: t, tm: t.find(x => picked.includes(x)) || (a.last === latest ? ts[ts.length - 1] : ts[0]),
    r: a.now.b, lo: a.now.b - 1.645 * a.now.rsd, hi: a.now.b + 1.645 * a.now.rsd, ag: a.ag, ...Object.fromEntries(GP.map(k => [k, a[k]]))};
  });
 }
 function build() {
- const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0];
- const want = new Set(v.s), team = $('gteam').value;
- const nm = names(v); for (const c of COLS) if (nm[c.k]) c.l = nm[c.k];
+ const want = new Set(v.s), nm = names(v); for (const c of COLS) if (nm[c.k]) c.l = nm[c.k];
  head();
- const keep = team, tl = [...new Set(R.filter(r => want.has(r.s)).flatMap(r => r.ts.map(t => t[0])))].sort();
- $('gteam').innerHTML = '<option value="">All teams</option>' + tl.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
- if (tl.includes(keep)) $('gteam').value = keep;
- everyone = collect(want, ''); rows = team ? collect(want, team) : everyone;
+ everyone = collect(want, []); rows = tms.length ? collect(want, tms) : everyone;
  // full color goes to the most extreme tenth of regulars at the position, as on the cards; the ranges share one scale
  for (const g of 'FD') { const all = everyone.filter(r => (r.p === 'D') === (g === 'D')), reg = all.filter(r => r.gp >= 20), use = reg.length < 50 ? all : reg; scale[g] = Object.fromEntries(['r', 'ag', ...GP].map(k => [k, K.full90(use.map(r => r[k]))])); }
  const reg = everyone.filter(r => r.gp >= 20), use = reg.length ? reg : everyone; scale.lo = Math.min(-5, K.quant(use.map(r => r.lo).sort((a, b) => a - b), .03)); scale.hi = Math.max(5, ...use.map(r => r.hi));
  render();
 }
 let pool2 = [];
-function paintSwarm(hover) { const t = $('gteam').value; K.swarm($('gsw'), pool2, K.lights(pool2, view, t || $('gq').value.trim(), hover), names(VIEWS.find(x => x.id === $('gview').value) || VIEWS[0]).r.toLowerCase(), sg); }
+function paintSwarm(hover) { if (v) K.swarm($('gsw'), pool2, K.lights(pool2, view, tms.length || $('gq').value.trim(), hover), names(v).r.toLowerCase(), sg); }
 function render() {
  const q = $('gq').value.trim().toLowerCase(), qual = $('gqual').checked;
  const at = v => (100 * Math.max(0, Math.min(1, (v - scale.lo) / (scale.hi - scale.lo)))).toFixed(1);
@@ -610,8 +641,9 @@ function render() {
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  $('gtb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td>${K.teams(r.tl, r.tm)}</td><td>${esc(r.p)}</td><td>${r.gp}</td><td>${r.m.toLocaleString('en-US')}</td><td><span class="v">${sg(r.r)}</span></td><td><span class="st" role="img" title="${sg(r.lo)} to ${sg(r.hi)}" aria-label="${sg(r.lo)} to ${sg(r.hi)}" style="--w:88px;--o:${at(0)}%"><i class="rg" style="left:${at(r.lo)}%;right:${(100 - at(r.hi)).toFixed(1)}%"></i><i class="dt ${K.tint(r.r, scale[r.g].r)};left:${at(r.r)}%"></i></span></td><td>${K.valued(r.ag, scale[r.g].ag, sg(r.ag))}</td>${GP.map(k => k === 'arp' ? `<td>${sg(r[k])}</td>` : `<td><span class="c ${K.tint(r[k], scale[r.g][k], 45)}">${sg(r[k])}</span></td>`).join('')}</tr>`).join('')
   || '<tr><td></td><td colspan="17">No skaters match.</td></tr>';
- pool2 = everyone.filter(r => (!pos || r.g === pos) && (!qual || r.gp >= 20)).map(r => ({i: r.i, n: r.n, v: r.r, full: scale[r.g].r}));
- K.barColor($('gteam').value); paintSwarm(0);
+ const row = new Map(rows.map(r => [r.i, r.r]));      // with teams picked, the picture shows the same rating as the row
+ pool2 = everyone.filter(r => (!pos || r.g === pos) && (!qual || r.gp >= 20)).map(r => ({i: r.i, n: r.n, v: row.has(r.i) ? row.get(r.i) : r.r, full: scale[r.g].r}));
+ K.barColor(tms.length === 1 ? tms[0] : ''); paintSwarm(0);
  $('gcount').textContent = `${view.length.toLocaleString('en-US')} skater${view.length === 1 ? '' : 's'}`;
 }
 
@@ -619,7 +651,7 @@ function render() {
 const cx = K.cx;
 const PARTS = [['r5o', 'ES offense'], ['r5d', 'ES defense'], ['rpp', 'Power play'], ['rpk', 'Penalty kill'], ['rf', 'Shooting'], ['rpl', 'Playmaking'], ['rpn', 'Penalties']];
 const SPARTS = [['aeo', 'ES offense'], ['aed', 'ES defense'], ['app', 'Power play'], ['apk', 'Penalty kill'], ['af', 'Shooting'], ['apl', 'Playmaking'], ['apn', 'Penalties'], ['aot', 'Other']];
-const LINK = /^#gar-([a-z0-9]+)-p(\d+)(-season)?$/;
+const LINK = /^#gar-([a-z0-9_]+)-p(\d+)(-season)?$/;
 // the players he is compared with: his position that season, 20+ GP. In the first weeks of a season, before anyone has 20, everyone counts
 const pools = {};
 function group(s, g) {
@@ -678,14 +710,15 @@ function trends(now, parts, tc) {
   if (yn > y0) text(sl(y0), x, y + 338, '500 16px', K.MUTE); if (yn - y0 > 5 && mid) text(sl(Yr(mid)), X(mid), y + 338, '500 16px', K.MUTE, 'center'); text(sl(yn), x + w, y + 338, '700 16px', K.INK, 'right');
  });
 }
-function drawRating(v, all) {
- const now = all[all.length - 1], f = facts(now), {D, cur, tm, tc, who} = f, sum = k => all.reduce((t, r) => t + r[k], 0), many = v.s.length > 1, nm = names(v), lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
+// all: the seasons the card totals, oldest first
+function drawRating(all) {
+ const now = all[all.length - 1], f = facts(now), {D, cur, tm, tc, who} = f, sum = k => all.reduce((t, r) => t + r[k], 0), ss = all.map(r => r.s), many = ss.length > 1, lo = now.b - 1.645 * now.rsd, hi = now.b + 1.645 * now.rsd;
  K.frame({name: now.n, tm, info: f.info(sum('gp'), sum('m')),
   tag: {label: cur ? 'CURRENT RATING' : `${lab(now.s)} RATING`, solid: true, say: now.gp < 20 ? `Only ${now.gp} GP in ${lab(now.s)}, so it leans more on priors` : 'With priors from past seasons'},
-  big: sg(now.b), unit: `${nm.r}, goals vs. average per 1,200 min`, pct: `${K.ord(pctile(now, 'b'))} percentile among ${who}`,
-  stats: [[`${sg(lo)} to ${sg(hi)}`, '90% range (black line)'], [sg(sum('ag')), nm.ag]],
+  big: sg(now.b), unit: `${cur ? 'Current' : lab(now.s)} rating, goals vs. average per 1,200 min`, pct: `${K.ord(pctile(now, 'b'))} percentile among ${who}`,
+  stats: [[`${sg(lo)} to ${sg(hi)}`, '90% range (black line)'], [sg(sum('ag')), garName(ss)]],
   right: [`Parts of his ${cur ? 'current' : lab(now.s)} rating, over his career`, 'Big number: percentile now. Each dot is a season.'.replace('now', cur ? 'now' : 'that season')],
-  note: `Team-color line: average. Gray band: the middle half of the league. The rating is vs. average and counts past seasons. GAR is ${v.id === 'all' ? `his total since ${lab(v.s[0])}` : many ? `his total for ${v.s.length} seasons` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
+  note: `Team-color line: average. Gray band: the middle half of the league. The rating is vs. average and counts past seasons. GAR is ${many ? `his total for ${span(ss)}` : cur ? 'this season only' : 'that season only'}, vs. a call-up.`,
   foot: `${f.foot} 1,200 min = 1,000 even strength (ES), 100 PP, 100 PK.`, by: f.by});
  // playmaking is rated for forwards only
  trends(now, PARTS.filter(p => !(D && p[0] === 'rpl')), f.tc);
@@ -704,19 +737,18 @@ function drawSeason(now) {
  swarms(now, SPARTS.filter(p => !(D && p[0] === 'apl')), f, D ? {x0: 760, gap: 118, dia: 8, cap: 53, size: 19, min: 4.6} : {x0: 750, gap: 104, dia: 6.4, cap: 46, size: 17, min: 4.6});
  byYear(now, 'ag', {title: 'Career: GAR by season', step: 5, tc, zero: '0', extra: ' 0 is a call-up.', range: now.agsd && [now.ag - 1.645 * now.agsd, now.ag + 1.645 * now.agsd]});
 }
-// the card always covers all of a player's teams, even when the table is filtered to one
+// the card covers the seasons in his row, but all of his teams in them
 function pick(id, season) {
- const v = VIEWS.find(x => x.id === $('gview').value) || VIEWS[0], want = new Set(v.s);
- const all = R.filter(r => r.i === id && want.has(r.s)).sort((a, b) => a.s - b.s);
+ const want = new Set(v.s), all = R.filter(r => r.i === id && want.has(r.s) && (!tms.length || r.ts.some(t => tms.includes(t[0])))).sort((a, b) => a.s - b.s);
  if (!all.length) return;
- const now = all[all.length - 1], link = `#gar-${v.id}-p${id}`;
- K.openCard(now.n, [{label: names(v).r, draw: () => drawRating(v, all), link}, {label: `${lab(now.s)} only`, draw: () => drawSeason(now), link: `${link}-season`}], '#gar', season ? 1 : 0);
+ const now = all[all.length - 1], link = `#gar-${tms.length ? choose(all.map(r => r.s)).id : v.id}-p${id}`;
+ K.openCard(now.n, [{label: now.s === ALL[ALL.length - 1] ? 'Current rating' : `${lab(now.s)} rating`, draw: () => drawRating(all), link}, {label: `${lab(now.s)} only`, draw: () => drawSeason(now), link: `${link}-season`}], '#gar', season ? 1 : 0);
  const tr = document.querySelector(`#gtb tr[data-i="${id}"]`); if (tr) tr.classList.add('sel');
 }
 async function fromLink(m) {
  page('gar'); await Promise.all([ensure(), K.fonts]);
  if (!R) return;
- if (VIEWS.some(v => v.id === m[1])) { $('gview').value = m[1]; build(); }
+ const s = fromId(m[1]); if (s.length) apply(s, []);
  pick(+m[2], m[3]);
 }
 $('gtb').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) pick(+tr.dataset.i); });
@@ -727,16 +759,51 @@ async function ensure() {
  let got; try { got = await loading; } catch (e) { $('gtb').innerHTML = '<tr><td></td><td colspan="17">The GAR data did not load.</td></tr>'; return; }
  if (R) return;
  R = got; for (const r of R) r.apl = r.apl || 0;       // data from before playmaking was a part of GAR
- const seasons = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
- VIEWS = views(seasons);
- $('gview').innerHTML = VIEWS.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
- $('gview').value = String(seasons[seasons.length - 1]);
- head(); build();
+ ALL = [...new Set(R.map(r => r.s))].sort((a, b) => a - b);
+ const box = (id, list) => { $(id).querySelector('.opts').innerHTML = list.map(([k, l]) => `<label><input type="checkbox" value="${esc(k)}">${l}</label>`).join(''); };
+ box('gview', [...ALL].reverse().map(s => [s, lab(s)]));
+ box('gteam', [...new Set(R.flatMap(r => r.ts.map(t => t[0])))].sort().map(t => [t, `${K.TEAM[t] ? `<img src="logos/${t}.svg" alt="" loading="lazy">` : ''}${esc(t)}`]));
+ apply(ALL.slice(-1), []);
 }
+
+/* ---------- season and team filter ---------- */
+const boxes = id => [...$(id).querySelectorAll('.opts input')], checked = id => boxes(id).filter(b => b.checked).map(b => b.value);
+const asked = () => ({s: checked('gview').map(Number).sort((a, b) => a - b), t: checked('gteam')});
+// the buttons say what is checked, and Filter is on when that isn't what the table shows yet
+function pending() {
+ const {s, t} = asked(), same = v && s.join() === v.s.join() && t.join() === tms.join(), last = {gview: s.length === ALL.length ? 'All seasons' : s.length ? span(s) : 'Pick a season', gteam: t.length > 4 ? `${t.length} teams` : t.join(', ') || 'All teams'};
+ for (const id in last) { $(id).querySelector('summary span').textContent = last[id]; $(id).querySelector('summary').setAttribute('aria-label', `${id === 'gview' ? 'Seasons' : 'Teams'}: ${last[id]}`); }
+ document.querySelectorAll('.go').forEach(b => { b.disabled = same || !s.length; });
+}
+const shut = () => ['gview', 'gteam'].forEach(id => { $(id).open = false; });
+function apply(s, t) {
+ // totals are what several seasons are about, so the table starts from GAR there and from the rating for one season
+ const many = s.length > 1, was = v && v.s.length > 1;
+ if (many !== !!was && sortK === (many ? 'r' : 'ag')) { sortK = many ? 'ag' : 'r'; sortDir = -1; }
+ v = choose(s); tms = t;
+ for (const [id, on] of [['gview', s.map(String)], ['gteam', t]]) boxes(id).forEach(b => { b.checked = on.includes(b.value); });
+ pending(); shut(); build();
+}
+for (const id of ['gview', 'gteam']) {
+ let from = null;
+ $(id).addEventListener('change', pending);
+ $(id).addEventListener('click', e => {
+  const set = e.target.closest('[data-set]');
+  if (set) { boxes(id).forEach(b => { b.checked = set.dataset.set === 'all'; }); pending(); return; }
+  if (!e.target.matches('.opts input')) return;
+  const all = boxes(id), i = all.indexOf(e.target);
+  if (id === 'gview' && e.shiftKey && from !== null) { for (let j = Math.min(i, from); j <= Math.max(i, from); j++) all[j].checked = e.target.checked; pending(); }
+  from = i;
+ });
+ $(id).addEventListener('toggle', () => { if ($(id).open) $(id === 'gview' ? 'gteam' : 'gview').open = false; });
+ $(id).addEventListener('keydown', e => { if (e.key === 'Escape' && $(id).open) { shut(); $(id).querySelector('summary').focus(); } });
+}
+document.querySelectorAll('.go').forEach(b => b.addEventListener('click', () => { const {s, t} = asked(); if (s.length) apply(s, t); }));
+document.addEventListener('click', e => { if (!e.target.closest('.pick')) shut(); });
 function page(p) {
  $('pgT').hidden = p !== 'trans'; $('pgG').hidden = p !== 'gar';
  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.pg === p));
- K.barColor($(p === 'gar' ? 'gteam' : 'team').value);
+ K.barColor(p === 'trans' ? $('team').value : tms.length === 1 ? tms[0] : '');
  if (p === 'gar') { ensure(); try { history.replaceState(null, '', '#gar'); } catch (e) {} }
  else if (location.hash === '#gar') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 }
@@ -744,7 +811,6 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
 $('ghd').addEventListener('click', e => { const th = e.target.closest('th'); if (!th || th.dataset.k === 'rk') return; const k = th.dataset.k; if (k === sortK) sortDir *= -1; else { sortK = k; sortDir = ['n', 't', 'p'].includes(k) ? 1 : -1; } head(); render(); });
 K.hovering($('gtb'), paintSwarm);
 ['gq', 'gqual'].forEach(id => $(id).addEventListener('input', render));
-['gview', 'gteam'].forEach(id => $(id).addEventListener('change', build));
 document.querySelectorAll('.seg2 button').forEach(b => b.addEventListener('click', () => { pos = b.dataset.p; document.querySelectorAll('.seg2 button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
 addEventListener('hashchange', () => { const m = location.hash.match(LINK); if (m) fromLink(m); else if (location.hash === '#gar') page('gar'); else if (/^#(?:[a-z0-9]+-)?p\d+$/.test(location.hash)) page('trans'); });
 head();
