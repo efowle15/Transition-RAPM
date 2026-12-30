@@ -1,0 +1,83 @@
+/* Shared by index.html, transition-methodology.html and gar-methodology.html. Same look as the player cards: Figtree, heavy names over a short
+   color bar, black-ringed dots from plum (below average) through white to green (above), light gray for everyone else, no boxes or grid lines. */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#16191D);--alt:light-dark(#F4F6F8,#1F242A);--line:light-dark(#E6E9ED,#2C3138);--ink:light-dark(#16191D,#E9ECEF);--mute:light-dark(#646C76,#9AA3AD);--dot:light-dark(#C2C9D1,#4A515A);--sel:light-dark(#EFF4EC,#263021);--good:light-dark(#5B8A45,#8DBB75);--bad:light-dark(#8A5A9E,#B98ACB);--second:light-dark(#98A1AB,#7C8691);--blueline:light-dark(#9DB9DC,#4A6A93);--redline:light-dark(#E3A3A3,#8F5050);--tc:light-dark(#16191D,#E9ECEF)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:500 16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font-family:inherit}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(3vw,16px)}
+:focus-visible{outline:2px solid var(--good);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* pages: ratings are solid pills, like the card's CURRENT RATING label, and the methods are outlined ones, like SEASON ONLY */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-top:20px}
+.tl{display:flex;gap:4px}
+.tabs a,.tabs button{display:inline-flex;align-items:center;font-size:15px;font-weight:700;line-height:1;color:var(--mute);background:none;text-decoration:none;border:2px solid transparent;border-radius:99px;padding:0 15px;min-height:38px;cursor:pointer}
+.tabs a:hover,.tabs button:hover{color:var(--ink);background:var(--alt)}
+.tabs [aria-selected=true],.tabs [aria-selected=true]:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tabs [aria-current],.tabs [aria-current]:hover{border-color:var(--ink);color:var(--ink);background:none}
+
+h1{font-size:clamp(36px,5vw,54px);line-height:1.04;font-weight:900;letter-spacing:-.022em;margin:0;text-wrap:balance}
+h1::after{content:'';display:block;width:60px;height:6px;margin-top:12px;background:light-dark(var(--tc),color-mix(in srgb,var(--tc) 65%,#FFFFFF))}
+p a,li a,dd a{color:inherit;text-decoration-color:var(--good);text-decoration-thickness:2px;text-underline-offset:3px}
+
+table{font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;width:100%}
+th{font-size:13.5px;font-weight:600;color:var(--mute)}
+th,td{text-align:right;border-bottom:1px solid var(--line)}
+
+/* a dot from plum through white to green; --t is how far it is from white */
+.g{--c:var(--good)}.b{--c:var(--bad)}
+.dt{display:inline-block;flex:none;width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);background:color-mix(in srgb,var(--c,var(--bg)) var(--t,0%),var(--bg))}
+/* the same dot on a line, with a tick at average and, for the rating, a black bar for the 90% range */
+.st{display:inline-block;position:relative;width:var(--w,64px);height:14px;vertical-align:middle;background:linear-gradient(var(--dot),var(--dot)) center/100% 2px no-repeat}
+.st::before{content:'';position:absolute;left:var(--o,50%);top:2px;bottom:2px;width:2px;margin-left:-1px;background:var(--second)}
+.st .rg{position:absolute;top:5.5px;height:3px;border-radius:2px;background:var(--ink)}
+.st .dt{position:absolute;top:.5px;margin-left:-6.5px}
+
+/* ---------- method pages ---------- */
+article{max-width:720px;margin-inline:auto;padding-block:40px 72px;font-size:17.5px;line-height:1.62}
+.dek{color:var(--mute);font-size:20px;line-height:1.45;margin:18px 0 36px}
+h2{font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.012em;margin:52px 0 12px;text-wrap:balance}
+article p{margin:0 0 18px}
+article ul{margin:0 0 18px;padding-inline-start:20px}
+article li{margin-bottom:9px}
+article li::marker{color:var(--second)}
+article strong{font-weight:700}
+article table{font-size:16px;line-height:1.4}
+article th,article td{padding:9px 10px}
+article th:first-child,article td:first-child{text-align:left;padding-inline-start:0}
+article tr.sum td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto;margin-bottom:18px}
+figure{margin:28px 0;position:relative}
+figure svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{font:500 14px Figtree,sans-serif;fill:var(--mute)}
+svg text.lab{font-weight:700;fill:var(--ink)}
+svg text.halo{paint-order:stroke;stroke:var(--alt);stroke-width:8px;stroke-linejoin:round}
+svg text.num{fill:var(--bg);font-weight:800}
+.grid{stroke:var(--line);stroke-width:1}
+.zero{stroke:var(--second);stroke-width:1.5}
+.mark{stroke:var(--ink);stroke-width:1.5}
+.dash{stroke-dasharray:4 4}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--mute);margin-bottom:6px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:16px;height:4px;border-radius:2px}
+.key .sq{width:13px;height:13px;border-radius:50%}
+.evs{columns:2;column-gap:24px;font-size:15px;line-height:1.45;color:var(--mute);margin:10px 0 0;padding-inline-start:20px}
+.evs li{margin-bottom:4px;break-inside:avoid}
+.flow{display:flex;align-items:center;gap:8px;margin:22px 0 26px;font-size:15px;line-height:1.35;color:var(--mute)}
+.flow .col{display:grid;gap:8px}
+.flow>.col,.flow>.box{flex:1 1 0}
+.box{border-radius:14px;background:var(--alt);padding:12px 14px}
+.box b{display:block;color:var(--ink);font-size:16px;font-weight:800}
+.box.end{background:var(--ink);color:var(--bg)}
+.box.end b{color:var(--bg)}
+.flow .arr{flex:none;width:9px;height:9px;border:solid var(--ink);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-inline:0 4px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;padding:7px 12px;border-radius:10px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px))}
+.tip b{font-weight:800}
+.tip[hidden]{display:none}
+details{font-size:16px;margin:8px 0 18px;color:var(--mute)}
+summary{cursor:pointer;font-weight:600}
+.fine{font-size:15.5px;line-height:1.55;color:var(--mute);border-top:2px solid var(--ink);margin-top:52px;padding-top:4px}
+.fine h2{font-size:19px;margin:20px 0 10px;color:var(--ink)}
+@media (max-width:520px){article{font-size:17px}svg text{font-size:22px}svg text.halo{paint-order:stroke;stroke:var(--alt);stroke-width:8px;stroke-linejoin:round}
+svg text.num{font-size:17px}.evs{columns:1}.flow{flex-direction:column;align-items:stretch}.flow .arr{align-self:center;transform:rotate(135deg);margin:0 0 4px}}
