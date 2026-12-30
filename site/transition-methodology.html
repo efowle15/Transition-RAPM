@@ -71,6 +71,7 @@
 <li>Exits and entries are ridge logistic regressions on each second of play. They also adjust for home ice, recent faceoffs, time in the zone and arena.</li>
 <li>The overall rating is a ridge regression on stretches with the same ten skaters.</li>
 <li>Ridge penalties were picked by cross-validation on 2025-26: 600 for exits, 1,000 for entries and 30,000 for the overall rating.</li>
+<li>The black bar on a player's card is a 90% range for his overall rating that season. I tested it by fitting half of a season and predicting the other half, for 2024-25 and 2025-26, and it held about 90% of the time. The 2023-24 ranges are estimated from ice time and position.</li>
 <li>Three-season views give the latest season full weight, the one before half and the first a quarter.</li>
 <li>Percentiles compare players at the same position with at least 250 minutes in the same view.</li>
 <li>The code is on <a href="https://github.com/efowle15/Transition-RAPM">GitHub</a>.</li>

@@ -12,7 +12,7 @@ def build(view, terr_file, comp_tag, team_fn):
     T = pd.read_csv(f'{O}/{terr_file}')
     C = mk.convert(comp_tag)[0]
     sec = 'terr_secs_w' if 'terr_secs_w' in T else 'terr_secs'
-    A = T[['player_id', 'name', 'grp', sec, 'oz_min60_for', 'oz_min60_against', 'oz_min60_net']].rename(columns={sec: 'secs'})
+    A = T[['player_id', 'name', 'grp', sec, 'oz_min60_for', 'oz_min60_against', 'oz_min60_net'] + [c for c in ('oz_min60_net_sd',) if c in T]].rename(columns={sec: 'secs'})
     A['x'] = A.oz_min60_net * 60 * R; A['f'] = A.oz_min60_for * 60 * R; A['a'] = A.oz_min60_against * 60 * R
     A = A.merge(C[['player_id', 'exit_off_xg60', 'exit_def_xg60', 'entry_off_xg60', 'entry_def_xg60']], on='player_id', how='left')
     for col, out in [('x', 'tp'), ('exit_off_xg60', 'eop'), ('exit_def_xg60', 'edp'), ('entry_off_xg60', 'nop'), ('entry_def_xg60', 'ndp')]:
@@ -25,8 +25,9 @@ def build(view, terr_file, comp_tag, team_fn):
     rec = []
     for _, r in A.iterrows():
         t, off, ts = team_fn(r.player_id)
+        sd = {'sd': round(r.oz_min60_net_sd * 60 * R, 4)} if 'oz_min60_net_sd' in A else {}      # of x, for the card's 90% range; single seasons only
         rec.append(dict(i=int(r.player_id), n=r['name'], t=t, ts=ts, o=int(off), g=r.grp, p=posn.get(r.player_id, r.grp), m=round(r.secs / 60),
-                        x=round(r.x, 4), f=round(r.f, 4), a=round(r.a, 4), tp=round(r.tp, 1), eop=round(r.eop, 1), edp=round(r.edp, 1), nop=round(r.nop, 1), ndp=round(r.ndp, 1),
+                        x=round(r.x, 4), **sd, f=round(r.f, 4), a=round(r.a, 4), tp=round(r.tp, 1), eop=round(r.eop, 1), edp=round(r.edp, 1), nop=round(r.nop, 1), ndp=round(r.ndp, 1),
                         eo=round(r.exit_off_xg60, 4), ed=round(r.exit_def_xg60, 4), no=round(r.entry_off_xg60, 4), nd=round(r.entry_def_xg60, 4)))   # the parts' own values, for the card's beeswarms
     with open(f'site/data_{view}.json', 'w') as fo: fo.write('[\n' + ',\n'.join(json.dumps(x, separators=(',', ':')) for x in rec) + '\n]\n')
     print(view, len(rec), sum(x['m'] >= 250 for x in rec))
