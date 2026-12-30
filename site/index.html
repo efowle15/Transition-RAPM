@@ -302,8 +302,8 @@ const quant = (a, p) => { const x = p * (a.length - 1), i = Math.floor(x); retur
 // One dot per season joined by a line, over the league that season (darker gray where more players are).
 // pts: {y first year, v value, p percentile, few, me, fill}; league(y): that season's values in order, or null; range: [low, high] for the highlighted season
 function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', extra = ''}) {
- text(title, 74, 508, '700 22px'); text(`Gray: the league. Labels: percentile.${pts.some(c => c.few) ? ` Gray dot: under ${few}.` : ''}${extra}`, 74, 533, '500 17px', MUTE);
- const n = pts.length, y0 = pts[0].y, yn = pts[n - 1].y, gap = yn > y0 ? Math.min(120, 482 / (yn - y0)) : 0, X = y => 124 + (y - y0) * gap, top = 552, bot = 790;
+ text(title, 74, 508, '700 22px'); fit(`Gray: the league. Labels: percentile.${range ? ' Black bar: 90% range.' : ''}${extra}${pts.some(c => c.few) ? ` Gray dot: under ${few}.` : ''}`, 74, 533, 556, 17, 500, MUTE);
+ const n = pts.length, y0 = pts[0].y, yn = pts[n - 1].y, gap = yn > y0 ? Math.min(120, 482 / (yn - y0)) : 0, X = y => 124 + (y - y0) * gap, me = pts.findIndex(c => c.me), bar = range && me >= 0, top = bar && me < n - 1 ? 574 : 552, bot = 790;
  const bg = []; for (let y = y0; y <= yn; y++) { const a = league(y); if (a && a.length > 20) bg.push([X(y), a]); }
  const all = [...pts.map(c => c.v), ...(range || []), ...bg.flatMap(([, a]) => [quant(a, .02), quant(a, .98)])], pad = step * .12, mx = Math.max(...all) + pad, mn = Math.min(...all) - pad, Y = v => bot - (v - mn) / (mx - mn) * (bot - top);
  if (bg.length) {
@@ -314,8 +314,7 @@ function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', e
  line(100, Y(0), X(yn) + 24, Y(0), tc, 3); text(zero, 90, Y(0) + 6, '600 16px', INK, 'right');
  const every = (mx - mn) / step > 8 ? 2 * step : step;
  for (let k = Math.ceil(mn / every); k * every <= mx; k++) { const y = Y(k * every); if (k && y > top + 6 && y < bot - 2 && Math.abs(y - Y(0)) > 17) text(fmt(k * every), 90, y + 6, '500 16px', MUTE, 'right'); }
- const me = pts.findIndex(c => c.me);
- if (range && me >= 0) line(X(pts[me].y), Y(range[0]), X(pts[me].y), Y(range[1]), INK, 4);
+ if (bar) line(X(pts[me].y), Y(range[0]), X(pts[me].y), Y(range[1]), INK, 4);
  for (let i = 1; i < n; i++) line(X(pts[i - 1].y), Y(pts[i - 1].v), X(pts[i].y), Y(pts[i].v), INK, 3.5, pts[i].y - pts[i - 1].y > 1 && [3, 8]);
  pts.forEach(c => { if (!c.me) dot(X(c.y), Y(c.v), n > 14 ? 6.5 : 8, c.few ? FEW : c.fill, 2.2); });
  if (me >= 0) dot(X(pts[me].y), Y(pts[me].v), 11, pts[me].few ? FEW : pts[me].fill);
@@ -324,7 +323,9 @@ function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', e
  const room = (order, d) => { const got = []; for (const i of order) if (got.every(j => i === j || Math.abs(X(pts[i].y) - X(pts[j].y)) >= d) && !got.includes(i)) got.push(i); return got; };
  for (const i of room([...first, by((a, b) => a < b), by((a, b) => a > b), ...(n <= 10 ? rest : [])], 34)) {
   const c = pts[i], x = X(c.y), y = Y(c.v), nb = [pts[i - 1], pts[i + 1]].filter(Boolean).map(q => Y(q.v)), dip = nb.some(q => q < y - 6) && !nb.some(q => q > y + 6);
-  halo(Math.round(c.p), x, y > bot - 34 || (!dip && y > top + 50) ? y - (c.me ? 19 : 17) : y + (c.me ? 32 : 28), c.me ? '800 18px' : '600 18px');
+  // beside or above the black bar, so the number doesn't cover it
+  if (bar && c.me) halo(Math.round(c.p), i === n - 1 ? x + 31 : x, i === n - 1 ? y + 6 : Y(range[1]) - 9, '800 18px');
+  else halo(Math.round(c.p), x, y > bot - 34 || (!dip && y > top + 50) ? y - (c.me ? 19 : 17) : y + (c.me ? 32 : 28), c.me ? '800 18px' : '600 18px');
  }
  for (const i of room([...first, ...rest.filter(i => n <= 10 || (n - 1 - i) % 4 === 0)], 54)) { const c = pts[i]; text(`${String(c.y).slice(2)}-${String(c.y + 1).slice(2)}`, X(c.y), 816, c.me ? '800 16px' : '500 16px', c.me ? INK : MUTE, 'center'); }
 }
@@ -386,7 +387,8 @@ function draw(r) {
   const ab = ranked[v + r.g].map(Math.abs).sort((a, b) => a - b);
   return {y: 2000 + +v.slice(0, 2), v: q.x, p: keep99(q.tp), few: q.m < 250, me: v === last, fill: mix(q.x, ab[Math.floor(.9 * (ab.length - 1))] || 1e-9)};
  });
- if (pts.length) career({title: 'Net impact, one season at a time', few: '250 min', pts, league: y => ranked[String(y).slice(2) + String(y + 1).slice(2) + r.g], step: .05, fmt: sg, tc});
+ const one = (ranked[last] || []).find(q => q.i === r.i), range = one && one.sd && [one.x - 1.645 * one.sd, one.x + 1.645 * one.sd];      // for the single season the chart plots, also in the 3-season views
+ if (pts.length) career({title: 'Net impact, one season at a time', few: '250 min', pts, league: y => ranked[String(y).slice(2) + String(y + 1).slice(2) + r.g], step: .05, fmt: sg, tc, range});
 }
 function pick(r) {
  sel = r; openCard(r.n, [{draw: () => draw(r), link: `#${V}-p${r.i}`}], '');
@@ -621,7 +623,7 @@ function drawSeason(now) {
   note: `${f.dots} GAR counts only what happened in ${yr}, so it includes luck and grows with ice time.`,
   foot: `${f.foot} ES is even strength. Other: goalie pulled, shorthanded offense.`, by: f.by});
  swarms(now, SPARTS.filter(p => !(D && p[0] === 'apl')), f, D ? {x0: 760, gap: 118, dia: 8, cap: 53, size: 19, min: 4.6} : {x0: 750, gap: 104, dia: 6.4, cap: 46, size: 17, min: 4.6});
- byYear(now, 'ag', {title: 'Career: GAR by season', step: 5, tc, zero: '0', extra: ' 0 is a call-up.'});
+ byYear(now, 'ag', {title: 'Career: GAR by season', step: 5, tc, zero: '0', extra: ' 0 is a call-up.', range: now.agsd && [now.ag - 1.645 * now.agsd, now.ag + 1.645 * now.agsd]});
 }
 // the card always covers all of a player's teams, even when the table is filtered to one
 function pick(id, season) {
