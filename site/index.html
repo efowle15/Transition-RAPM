@@ -255,7 +255,7 @@ const POSN = {C:'Center', L:'Left wing', R:'Right wing', D:'Defenseman', F:'Forw
 const ord = n => { const v = Math.round(n), s = ['th','st','nd','rd'], m = v % 100; return v + (s[(m - 20) % 10] || s[m] || s[0]); };
 const sg = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
 const COLS = [
- {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'a', l:'Age'}, {k:'m', l:'5v5 min (wtd)'},
+ {k:'rk', l:''}, {k:'n', l:'Player'}, {k:'t', l:'Team'}, {k:'p', l:'Pos'}, {k:'yrs', l:'Age'}, {k:'m', l:'5v5 min (wtd)'},
  {k:'x', l:'Net xG/60'}, {k:'tp', l:'Overall'}, {k:'eop', l:'Exit off.'}, {k:'edp', l:'Exit def.'}, {k:'nop', l:'Entry off.'}, {k:'ndp', l:'Entry def.'}
 ];
 let D = [], view = [], sortK = 'x', sortDir = -1, pos = '', sel = null, V = 'cur';
@@ -269,8 +269,11 @@ const VIEWS = {
 };
 // ages.json has one year per player: a season's first year minus it is his age on October 1 of that season
 let born = {};
-const ages = fetch('ages.json', {cache: 'no-cache'}).then(r => r.json()).then(b => { born = b; }).catch(() => {});
+const ages = fetch('ages.json', {cache: 'no-cache'}).then(r => r.json()).then(b => { born = b; redraw(); }).catch(() => {});
 const ageIn = (i, y) => born[i] ? y - born[i] : null;
+// the first year of the season on show: the latest one in a three-season view
+const seasonYear = () => 2000 + +(V === 'cur' ? SEASONS[SEASONS.length - 1] : V === 'w2326' ? '2526' : V).slice(0, 2);
+const ageText = (i, y) => born[i] ? `  ·  Age ${ageIn(i, y)}` : '';      // for the cards, the same age as in the tables
 // what is typed in a page's age boxes; a player with no known age is only left out when one is filled in
 function ageTest(lo, hi) { const num = id => parseInt($(id).value, 10), a = num(lo), b = num(hi); return isNaN(a) && isNaN(b) ? null : x => x != null && !(x < a) && !(x > b); }
 const soon = f => { let t; return () => { clearTimeout(t); t = setTimeout(f, 200); }; };
@@ -368,13 +371,13 @@ function head() {
  $('hd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.l}</span></th>`).join('');
 }
 function render() {
- const q = $('q').value.trim().toLowerCase(), t = $('team').value, qual = $('qual').checked, ok = ageTest('alo', 'ahi'), yr = 2000 + +(V === 'cur' ? SEASONS[SEASONS.length - 1] : V === 'w2326' ? '2526' : V).slice(0, 2);
- for (const r of D) r.a = ageIn(r.i, yr);
- view = D.filter(r => (!pos || r.g === pos) && (!t || (!r.o && (r.ts || [r.t]).includes(t))) && (!qual || r.m >= 250) && (!ok || ok(r.a)) && (!q || r.n.toLowerCase().includes(q)));
+ const q = $('q').value.trim().toLowerCase(), t = $('team').value, qual = $('qual').checked, ok = ageTest('alo', 'ahi'), yr = seasonYear();
+ for (const r of D) r.yrs = ageIn(r.i, yr);
+ view = D.filter(r => (!pos || r.g === pos) && (!t || (!r.o && (r.ts || [r.t]).includes(t))) && (!qual || r.m >= 250) && (!ok || ok(r.yrs)) && (!q || r.n.toLowerCase().includes(q)));
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
  for (const g of 'FD') fulls[g] = full90(D.filter(r => r.g === g && r.m >= 250).map(r => r.x));
- pool1 = D.filter(r => (!pos || r.g === pos) && (!qual || r.m >= 250) && (!ok || ok(r.a))).map(r => ({i: r.i, n: r.n, v: r.x, full: fulls[r.g]}));
- $('tb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"${sel && sel.i === r.i ? ' class="sel"' : ''}><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td${r.o ? ' class="off"' : ''}>${teams(r.t ? r.t.split(', ') : [], t || (r.t || '').split(', ').pop())}</td><td>${esc(r.p)}</td><td>${r.a ?? '—'}</td><td>${r.m.toLocaleString('en-US')}</td><td>${valued(r.x, fulls[r.g], sg(r.x))}</td><td>${bar(r.tp)}</td><td>${bar(r.eop)}</td><td>${bar(r.edp)}</td><td>${bar(r.nop)}</td><td>${bar(r.ndp)}</td></tr>`).join('') || '<tr><td></td><td colspan="11">No skaters match.</td></tr>';
+ pool1 = D.filter(r => (!pos || r.g === pos) && (!qual || r.m >= 250) && (!ok || ok(r.yrs))).map(r => ({i: r.i, n: r.n, v: r.x, full: fulls[r.g]}));
+ $('tb').innerHTML = view.map((r, i) => `<tr data-i="${r.i}"${sel && sel.i === r.i ? ' class="sel"' : ''}><td>${i + 1}</td><td class="nm">${esc(r.n)}</td><td${r.o ? ' class="off"' : ''}>${teams(r.t ? r.t.split(', ') : [], t || (r.t || '').split(', ').pop())}</td><td>${esc(r.p)}</td><td>${r.yrs ?? '—'}</td><td>${r.m.toLocaleString('en-US')}</td><td>${valued(r.x, fulls[r.g], sg(r.x))}</td><td>${bar(r.tp)}</td><td>${bar(r.eop)}</td><td>${bar(r.edp)}</td><td>${bar(r.nop)}</td><td>${bar(r.ndp)}</td></tr>`).join('') || '<tr><td></td><td colspan="11">No skaters match.</td></tr>';
  barColor(t); paintSwarm(0);
  $('count').textContent = `${view.length.toLocaleString('en-US')} skater${view.length === 1 ? '' : 's'}`;
 }
@@ -509,7 +512,7 @@ let asked = false;
 function draw(r) {
  const VV = VIEWS[V], who = r.g === 'D' ? 'defensemen' : 'forwards', pool = regs(D, r.g), tm = (r.t || '').split(', ').pop(), tc = teamColor(tm);      // traded in the season: his latest team
  frame({name: r.n, tm, head: VV.head, warn: r.m < 250 && 'Pulled toward average because of limited ice time',
-  info: `${r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown')}  ·  ${POSN[r.p] || POSN[r.g]}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
+  info: `${r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown')}  ·  ${POSN[r.p] || POSN[r.g]}${ageText(r.i, seasonYear())}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
   big: sg(r.x), unit: 'Net impact through transition, xG per 60', pct: `${ord(keep99(r.tp))} percentile among ${who}`,
   stats: [[sg(r.f, 3), "His team's xG/60"], [sg(r.a, 3), "Opponents' xG/60"]],
   right: ['Parts of his net impact', "They don't add up to the net, which also counts time in the zone."],
@@ -585,7 +588,7 @@ $('view').addEventListener('change', () => show($('view').value));
 head();
 fonts
  .then(() => { const m = location.hash.match(/^#(?:([a-z0-9]+)-)?p(\d+)$/); show(m ? (m[1] || 'cur') : 'cur', m ? +m[2] : 0); });
-window.cardKit = {quant, wide, cx, INK, MUTE, POSN, ord, text, frame, line, dot, speck, pack, career, teamColor, mix, fonts, openCard, TEAM, tint, full90, valued, teams, swarm, lights, hovering, barColor, ages, ageIn, ageTest, soon};
+window.cardKit = {ageText, quant, wide, cx, INK, MUTE, POSN, ord, text, frame, line, dot, speck, pack, career, teamColor, mix, fonts, openCard, TEAM, tint, full90, valued, teams, swarm, lights, hovering, barColor, ages, ageIn, ageTest, soon};
 }
 </script>
 
@@ -705,7 +708,7 @@ const pctile = (r, k) => { const {pool} = group(r.s, r.g); let b = 0, e = 0; for
 function facts(now) {
  const D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0), {pool, early} = group(now.s, now.g), who = D ? 'defensemen' : 'forwards', tl = now.ts.map(t => t[0]);
  const tm = cur ? tl[tl.length - 1] : tl[0];      // teams are in date order this season, by minutes in past ones
- return {D, cur, pool, who, tm, tc: K.teamColor(tm), info: (gp, m) => `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(m).toLocaleString('en-US')} min`,
+ return {D, cur, pool, who, tm, tc: K.teamColor(tm), info: (gp, m) => `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}${K.ageText(now.i, Math.floor(now.s / 1e4))}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(m).toLocaleString('en-US')} min`,
   dots: `Each gray dot is another ${D ? 'defenseman' : 'forward'}. Higher is better. The team-color line is average.`,
   foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Compared with ${pool.length} ${who}${early ? '' : ' with 20+ GP'}${cur ? '' : ` in ${lab(now.s)}`}.`, by: 'nhl pbp and shift data | @fowleball15'};
 }
