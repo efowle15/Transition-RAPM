@@ -5,7 +5,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:500 16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font-family:inherit}
-.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(3vw,16px)}
+.wrap{max-width:1290px;margin-inline:auto;padding-inline:max(3vw,16px)}
 :focus-visible{outline:2px solid var(--good);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
