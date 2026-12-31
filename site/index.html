@@ -137,7 +137,7 @@ td.off img{opacity:.4}
    <div><dt>Net xG/60</dt><dd>The overall rating, in expected goals per 60 minutes compared with an average player at his position. It's measured separately from the other four, so it isn't their average.</dd></div>
    <div><dt>Exit off. and exit def.</dt><dd>How quickly his team gets out of its own zone, and how well it keeps opponents in theirs.</dd></div>
    <div><dt>Entry off. and entry def.</dt><dd>How often his team gets into the offensive zone, and how well it keeps opponents out of its own.</dd></div>
-   <div><dt>Age</dt><dd>His age on October 1 of the season. In a three-season view, that's the latest of the three. The cards for this season show his age today.</dd></div>
+   <div><dt>Age</dt><dd>His age on October 1 of the season. In a three-season view, that's the latest of the three.</dd></div>
    <div><dt>Percentiles</dt><dd>Compared with forwards or defensemen who have at least 250 minutes in the same view. Higher is better, and the tick is the 50th.</dd></div>
    <div><dt>Three-season views</dt><dd>The latest season counts fully, the one before it half and the first a quarter. Minutes are weighted the same way.</dd></div>
    <div><dt>Teams</dt><dd>The 2024-25 to now view shows current rosters, with a player's last team in gray if he isn't on one. The 2023-24 to 2025-26 view shows his 2025-26 team, and single seasons show his latest team, with a count of any others.</dd></div>
@@ -192,7 +192,7 @@ td.off img{opacity:.4}
    <div><dt>Playmaking</dt><dd>How much a forward's passing helps his teammates finish their chances, based on his primary assists. That credit comes out of the shooters' numbers, so no goal is counted twice. Defensemen get 0.</dd></div>
    <div><dt>Other</dt><dd>Play with a goalie pulled and shorthanded offense.</dd></div>
    <div><dt>Repl.</dt><dd>How much better an average player would have been than a replacement-level one in the same minutes. Replacement level is how AHL call-ups aged 23 and older played in their first 10 NHL games of a season.</dd></div>
-   <div><dt>Age</dt><dd>His age on October 1 of the season. With several seasons, the column shows his youngest and oldest. The age filter goes season by season, so ages 18 to 22 adds up only the seasons he played at those ages. The cards for this season show his age today.</dd></div>
+   <div><dt>Age</dt><dd>His age on October 1 of the season. With several seasons, the column shows his youngest and oldest. The age filter goes season by season, so ages 18 to 22 adds up only the seasons he played at those ages.</dd></div>
    <div><dt>Min. TOI</dt><dd>Total minutes at every strength over the seasons, teams and ages you pick.</dd></div>
    <div><dt>Seasons and teams</dt><dd>Pick any seasons and teams, then press Filter. With several seasons, GAR and its parts are totals, and the rating is from the end of the latest one he played. If you pick teams, you get only what he did for them. A traded player's GAR is split by his minutes with each team that season, but his rating and his cards cover the whole season.</dd></div>
   </dl>
@@ -267,16 +267,13 @@ const VIEWS = {
  '2425': {w: 0, head: '2024-25 transition RAPM, 5-on-5', foot: '2024-25 season only.'},
  '2324': {w: 0, head: '2023-24 transition RAPM, 5-on-5', foot: '2023-24 season only.'}
 };
-// ages.json has each player's birth date
+// ages.json has one year per player: a season's first year minus it is his age on October 1 of that season
 let born = {};
-const ages = fetch('ages.json', {cache: 'no-cache'}).then(r => r.json()).then(b => { for (const i in b) born[i] = String(b[i]); redraw(); }).catch(() => {});
-const ageOn = (i, y, md) => born[i] ? y - +born[i].slice(0, 4) - (born[i].slice(5) > md) : null;
-const ageIn = (i, y) => ageOn(i, y, '10-01');      // on October 1 of the season that starts in year y
-// for the cards: his age today, or for a past season his age that October 1, as in the tables. Nothing if his birth date isn't known
-function ageText(i, past) {
- const t = new Date(), a = past ? ageIn(i, past) : ageOn(i, t.getFullYear(), `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`);
- return a == null ? '' : `  ·  Age ${a}${past ? ' that fall' : ''}`;
-}
+const ages = fetch('ages.json', {cache: 'no-cache'}).then(r => r.json()).then(b => { born = b; redraw(); }).catch(() => {});
+const ageIn = (i, y) => born[i] ? y - born[i] : null;
+// the first year of the season on show: the latest one in a three-season view
+const seasonYear = () => 2000 + +(V === 'cur' ? SEASONS[SEASONS.length - 1] : V === 'w2326' ? '2526' : V).slice(0, 2);
+const ageText = (i, y) => born[i] ? `  ·  Age ${ageIn(i, y)}` : '';      // for the cards, the same age as in the tables
 // what is typed in a page's age boxes; a player with no known age is only left out when one is filled in
 function ageTest(lo, hi) { const num = id => parseInt($(id).value, 10), a = num(lo), b = num(hi); return isNaN(a) && isNaN(b) ? null : x => x != null && !(x < a) && !(x > b); }
 const soon = f => { let t; return () => { clearTimeout(t); t = setTimeout(f, 200); }; };
@@ -374,7 +371,7 @@ function head() {
  $('hd').innerHTML = COLS.map(c => `<th data-k="${c.k}"${c.k === sortK ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><span>${c.l}</span></th>`).join('');
 }
 function render() {
- const q = $('q').value.trim().toLowerCase(), t = $('team').value, qual = $('qual').checked, ok = ageTest('alo', 'ahi'), yr = 2000 + +(V === 'cur' ? SEASONS[SEASONS.length - 1] : V === 'w2326' ? '2526' : V).slice(0, 2);
+ const q = $('q').value.trim().toLowerCase(), t = $('team').value, qual = $('qual').checked, ok = ageTest('alo', 'ahi'), yr = seasonYear();
  for (const r of D) r.yrs = ageIn(r.i, yr);
  view = D.filter(r => (!pos || r.g === pos) && (!t || (!r.o && (r.ts || [r.t]).includes(t))) && (!qual || r.m >= 250) && (!ok || ok(r.yrs)) && (!q || r.n.toLowerCase().includes(q)));
  view.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
@@ -515,7 +512,7 @@ let asked = false;
 function draw(r) {
  const VV = VIEWS[V], who = r.g === 'D' ? 'defensemen' : 'forwards', pool = regs(D, r.g), tm = (r.t || '').split(', ').pop(), tc = teamColor(tm);      // traded in the season: his latest team
  frame({name: r.n, tm, head: VV.head, warn: r.m < 250 && 'Pulled toward average because of limited ice time',
-  info: `${r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown')}  ·  ${POSN[r.p] || POSN[r.g]}${ageText(r.i, V === 'cur' || V === SEASONS[SEASONS.length - 1] ? 0 : V === 'w2326' ? 2025 : 2000 + +V.slice(0, 2))}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
+  info: `${r.t ? (r.o ? `Last team ${r.t}` : r.t) : (V === 'cur' ? 'No NHL team' : 'Team unknown')}  ·  ${POSN[r.p] || POSN[r.g]}${ageText(r.i, seasonYear())}  ·  ${r.m.toLocaleString('en-US')} ${VV.w ? 'weighted ' : ''}5v5 min`,
   big: sg(r.x), unit: 'Net impact through transition, xG per 60', pct: `${ord(keep99(r.tp))} percentile among ${who}`,
   stats: [[sg(r.f, 3), "His team's xG/60"], [sg(r.a, 3), "Opponents' xG/60"]],
   right: ['Parts of his net impact', "They don't add up to the net, which also counts time in the zone."],
@@ -711,7 +708,7 @@ const pctile = (r, k) => { const {pool} = group(r.s, r.g); let b = 0, e = 0; for
 function facts(now) {
  const D = now.g === 'D', cur = now.s === R.reduce((m, r) => Math.max(m, r.s), 0), {pool, early} = group(now.s, now.g), who = D ? 'defensemen' : 'forwards', tl = now.ts.map(t => t[0]);
  const tm = cur ? tl[tl.length - 1] : tl[0];      // teams are in date order this season, by minutes in past ones
- return {D, cur, pool, who, tm, tc: K.teamColor(tm), info: (gp, m) => `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}${K.ageText(now.i, cur ? 0 : Math.floor(now.s / 1e4))}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(m).toLocaleString('en-US')} min`,
+ return {D, cur, pool, who, tm, tc: K.teamColor(tm), info: (gp, m) => `${tl.join(', ')}  ·  ${K.POSN[now.p] || K.POSN[now.g]}${K.ageText(now.i, Math.floor(now.s / 1e4))}  ·  ${gp.toLocaleString('en-US')} GP  ·  ${Math.round(m).toLocaleString('en-US')} min`,
   dots: `Each gray dot is another ${D ? 'defenseman' : 'forward'}. Higher is better. The team-color line is average.`,
   foot: `${cur ? `Through ${$('gthru').textContent}. ` : ''}Compared with ${pool.length} ${who}${early ? '' : ' with 20+ GP'}${cur ? '' : ` in ${lab(now.s)}`}.`, by: 'nhl pbp and shift data | @fowleball15'};
 }
