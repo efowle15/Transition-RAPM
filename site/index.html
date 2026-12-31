@@ -425,9 +425,11 @@ function frame({name, tm, info, head, warn, tag, big, unit, pct, stats, right, n
 const quant = (a, p) => { const x = p * (a.length - 1), i = Math.floor(x); return a[i] + (a[Math.min(i + 1, a.length - 1)] - a[i]) * (x - i); };
 // One dot per season joined by a line, over the league that season (darker gray where more players are).
 // pts: {y first year, v value, p percentile, few, me, fill}; league(y): that season's values in order, or null; range: [low, high] for the highlighted season
-function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', extra = ''}) {
+// tiers: {names, at(y): the values that divide them that season, best first, say}. With tiers, their names take the left side and the scale moves to the right
+function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', extra = '', tiers}) {
+ const X0 = tiers ? 160 : 124, wideX = tiers ? 430 : 482;
  text(title, 74, 508, '700 22px'); fit(`Gray: the league. Labels: percentile.${range ? ' Black bar: 90% range.' : ''}${extra}${pts.some(c => c.few) ? ` Gray dot: under ${few}.` : ''}`, 74, 533, 556, 17, 500, MUTE);
- const n = pts.length, y0 = pts[0].y, yn = pts[n - 1].y, gap = yn > y0 ? Math.min(120, 482 / (yn - y0)) : 0, X = y => 124 + (y - y0) * gap, me = pts.findIndex(c => c.me), bar = range && me >= 0, top = bar && me < n - 1 ? 574 : 552, bot = 790;
+ const n = pts.length, y0 = pts[0].y, yn = pts[n - 1].y, gap = yn > y0 ? Math.min(120, wideX / (yn - y0)) : 0, X = y => X0 + (y - y0) * gap, me = pts.findIndex(c => c.me), bar = range && me >= 0, top = bar && me < n - 1 ? 574 : 552, bot = 790;
  const bg = []; for (let y = y0; y <= yn; y++) { const a = league(y); if (a && a.length > 20) bg.push([X(y), a]); }
  const all = [...pts.map(c => c.v), ...(range || []), ...bg.flatMap(([, a]) => [quant(a, .02), quant(a, .98)])], pad = step * .12, mx = Math.max(...all) + pad, mn = Math.min(...all) - pad, Y = v => bot - (v - mn) / (mx - mn) * (bot - top);
  if (bg.length) {
@@ -435,9 +437,23 @@ function career({title, few, pts, league, range, step, fmt, tc, zero = 'avg.', e
   cx.fillStyle = 'rgba(124,135,148,.045)';
   for (let i = 1; i <= 16; i++) { cx.beginPath(); for (const [x, a] of ends) cx.lineTo(x, Y(quant(a, 1 - i * .029))); for (const [x, a] of [...ends].reverse()) cx.lineTo(x, Y(quant(a, i * .029))); cx.closePath(); cx.fill(); }
  }
- line(100, Y(0), X(yn) + 24, Y(0), tc, 3); text(zero, 90, Y(0) + 6, '600 16px', INK, 'right');
+ const left = X0 - 24, end = X(yn) + 24, scale = (t, y, font, color) => tiers ? text(t, end + 35, y, font, color) : text(t, 90, y, font, color, 'right');
+ if (tiers) {
+  const cut = []; for (let y = y0; y <= yn; y++) { const c = tiers.at(y); if (c) cut.push([X(y), c]); }
+  if (cut.length) {
+   text(tiers.say, end > 560 ? end : 614, 508, '500 16px', MUTE, 'right');
+   const ends = [[left, cut[0][1]], ...cut, [end, cut[cut.length - 1][1]]], c = cut[0][1].map(Y), last = c.length;
+   for (let i = 0; i < last; i++) { cx.beginPath(); for (const [x, v] of ends) cx.lineTo(x, Y(v[i])); cx.strokeStyle = 'rgba(70,78,88,.5)'; cx.lineWidth = 1.5; cx.stroke(); }
+   // the top name sits on its line, the bottom one hangs from its own, and the others are halfway; then they are spread out until they don't touch
+   const at = tiers.names.map((_, i) => i === 0 ? c[0] - 9 : i === last ? c[last - 1] + 9 : (c[i - 1] + c[i]) / 2);
+   for (let k = 0; k < 60; k++) for (let i = 1; i < at.length; i++) { const d = 16 - (at[i] - at[i - 1]); if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; } }
+   const low = Math.max(0, at[at.length - 1] - bot + 2);
+   tiers.names.forEach((t, i) => text(t, 74, at[i] - low + 5, '600 15px', MUTE));
+  }
+ }
+ line(left, Y(0), end, Y(0), tc, 3); scale(zero, Y(0) + 6, '600 16px', INK);
  const every = (mx - mn) / step > 8 ? 2 * step : step;
- for (let k = Math.ceil(mn / every); k * every <= mx; k++) { const y = Y(k * every); if (k && y > top + 6 && y < bot - 2 && Math.abs(y - Y(0)) > 17) text(fmt(k * every), 90, y + 6, '500 16px', MUTE, 'right'); }
+ for (let k = Math.ceil(mn / every); k * every <= mx; k++) { const y = Y(k * every); if (k && y > top + 6 && y < bot - 2 && Math.abs(y - Y(0)) > 17) scale(fmt(k * every), y + 6, '500 16px', MUTE); }
  if (bar) line(X(pts[me].y), Y(range[0]), X(pts[me].y), Y(range[1]), INK, 4);
  for (let i = 1; i < n; i++) line(X(pts[i - 1].y), Y(pts[i - 1].v), X(pts[i].y), Y(pts[i].v), INK, 3.5, pts[i].y - pts[i - 1].y > 1 && [3, 8]);
  pts.forEach(c => { if (!c.me) dot(X(c.y), Y(c.v), n > 14 ? 6.5 : 8, c.few ? FEW : c.fill, 2.2); });
@@ -705,7 +721,14 @@ function swarms(now, parts, {D, pool, tc}, {x0, gap, dia, cap, size, min}) {
  });
 }
 // k at the end of every season, whatever seasons the table shows
-const byYear = (now, k, o) => K.career({few: '20 GP', fmt: x => sg(x, 0), ...o,
+// lines and pairs: with 32 teams, the top 96 forwards with 20+ GP that season are first-liners, the next 96 second-liners and so on. Pairs go by 64 defensemen
+const teamsIn = s => s < 20172018 ? 30 : s < 20212022 ? 31 : 32;
+function tiersFor(now, k) {
+ const D = now.g === 'D', per = D ? 2 : 3, first = teamsIn(now.s) * per;
+ return {names: D ? ['1st pair', '2nd pair', '3rd pair'] : ['1st line', '2nd line', '3rd line', '4th line'], say: `1st ${D ? 'pair' : 'line'} = top ${first} of ${group(now.s, now.g).pool.length}`,
+  at: y => { const s = y * 1e4 + y + 1, a = R.some(r => r.s === s) ? group(s, now.g).by[k].order : [], n = teamsIn(s) * per, ks = D ? [1, 2] : [1, 2, 3]; return a.length > n * ks.length ? ks.map(i => (a[a.length - n * i] + a[a.length - n * i - 1]) / 2) : null; }};
+}
+const byYear = (now, k, o) => K.career({few: '20 GP', fmt: x => sg(x, 0), tiers: tiersFor(now, k), ...o,
  pts: R.filter(r => r.i === now.i).sort((a, b) => a.s - b.s).map(r => ({y: Math.floor(r.s / 1e4), v: r[k], p: pctile(r, k), few: r.gp < 20, me: r === now, fill: K.mix(r[k], group(r.s, r.g).by[k].full)})),
  league: y => { const s = y * 1e4 + y + 1; return R.some(r => r.s === s) ? group(s, now.g).by[k].order : null; }});
 // one part in one season, among the players he is compared with: the spread, the middle half and the value that gets full color
